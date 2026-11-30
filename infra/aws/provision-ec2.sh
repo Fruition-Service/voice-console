@@ -6,7 +6,7 @@ set -euo pipefail
 ENV_NAME="staging"
 REGION="${AWS_REGION:-ap-southeast-2}"
 INSTANCE_TYPE="t3.medium"
-REPO_SLUG="priyanshu916/voice-console"
+REPO_SLUG="Fruition-Service/voice-console"
 APP_TAG="voice-orchestrator"
 
 while [[ $# -gt 0 ]]; do

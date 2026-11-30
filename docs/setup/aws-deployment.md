@@ -47,7 +47,7 @@ chmod +x infra/aws/provision-ec2.sh
 
 The script creates/reuses:
 - GitHub OIDC provider (`token.actions.githubusercontent.com`)
-- GitHub deploy IAM role (`voice-orchestrator-github-deploy`) scoped to `priyanshu916/voice-console`
+- GitHub deploy IAM role (`voice-orchestrator-github-deploy`) scoped to `Fruition-Service/voice-console`
 - EC2 SSM IAM role (`voice-orchestrator-ec2-ssm`)
 - Security Group (`80/tcp`, `443/tcp` only)
 - Ubuntu 24.04 EC2 instance + Elastic IP + 2 GB swap + Docker Compose + deploy SSH keypair
@@ -58,7 +58,7 @@ In Cloudflare DNS for your custom domain:
 2. Start with **DNS only (gray cloud)** so Caddy completes its initial Let's Encrypt HTTP-01 certificate cleanly. Once `https://<your-domain>/ready` responds over HTTPS, you can optionally switch Cloudflare to **Proxied (orange cloud)** with SSL/TLS mode set to **Full (strict)**.
 
 ### Step 4: GitHub Environment & Deploy Key
-1. In GitHub → `priyanshu916/voice-console` → **Settings → Environments**, create environment **`staging`** (and later `deploy-tvh`, etc.) with environment variables:
+1. In GitHub → `Fruition-Service/voice-console` → **Settings → Environments**, create environment **`staging`** (and later `deploy-tvh`, etc.) with environment variables:
    - `AWS_DEPLOY_ROLE_ARN` = the ARN printed by `provision-ec2.sh`
    - `AWS_REGION` = `ap-southeast-2`
 2. Open an SSM shell on the EC2 host (`aws ssm start-session --target <INSTANCE_ID>`), print the read-only deploy key:
