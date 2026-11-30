@@ -45,6 +45,7 @@ class Settings(BaseSettings):
 
     tenants_dir: str = "tenants"
     packs_dir: str = "packs"
+    use_worker: bool = True
 
 
 LOCAL_DEV_SESSION_SECRET = "local-dev-only-session-secret"

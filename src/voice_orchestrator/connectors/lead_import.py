@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from redis.asyncio import Redis
 from sqlalchemy import case, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -18,6 +19,7 @@ from voice_orchestrator.connectors.tabular import LeadFileError, read_lead_file
 from voice_orchestrator.contracts import ImportReport, LeadStatus
 from voice_orchestrator.db import tenant_tx
 from voice_orchestrator.gate.lead_screen import ScreenedRow, missing_columns, screen_rows
+from voice_orchestrator.qualification.service import apply_flow_override
 from voice_orchestrator.tenants import find_pack, load_tenant
 
 
@@ -30,6 +32,7 @@ async def import_lead_file(
     filename: str,
     data: bytes,
     pack_id: str | None = None,
+    redis: Redis | None = None,
 ) -> ImportReport:
     rows = read_lead_file(filename, data)
     return await import_rows(
@@ -40,6 +43,7 @@ async def import_lead_file(
         rows=rows,
         source=f"upload:{Path(filename).name}",
         pack_id=pack_id,
+        redis=redis,
     )
 
 
@@ -52,12 +56,14 @@ async def import_rows(
     rows: list[dict[str, str]],
     source: str,
     pack_id: str | None = None,
+    redis: Redis | None = None,
 ) -> ImportReport:
     tenant = load_tenant(tenants_dir, tenant_id)
     pack_id = pack_id or tenant.packs[0]
     if pack_id not in tenant.packs:
         raise LeadFileError(f"pack {pack_id!r} is not enabled for tenant {tenant_id!r}")
-    _, rules = find_pack(packs_dir, pack_id)
+    base_pack, base_rules = find_pack(packs_dir, pack_id)
+    _, rules = await apply_flow_override(engine, redis, tenant_id, base_pack, base_rules)
     mapping = tenant.crm.mapping
     if not rows:
         raise LeadFileError("the file has no data rows")
