@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voice Orchestrator Plan</title>
+<style>
+  @page { size: A4 landscape; margin: 14mm 16mm 14mm 16mm; }
+  :root {
+    --ink: #1d2330; --muted: #5b6372; --line: #d9d4c9; --paper: #ffffff;
+    --cream: #f4f1ea; --orange: #e0702a; --orange-soft: #fbeadd;
+    --blue: #3a6fd8; --blue-soft: #e4ebfa; --sand: #e8e3d8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 10pt/1.45 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.5px; }
+  h2 { font-size: 15pt; margin: 0 0 4px; letter-spacing: -0.2px; }
+  h3 { font-size: 10.5pt; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+  p { margin: 0 0 8px; }
+  .kicker { font-size: 8.5pt; text-transform: uppercase; letter-spacing: 1.4px; color: var(--orange); font-weight: 700; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 10pt; margin-bottom: 14px; }
+  .header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 14px; }
+  .header .num { font-size: 9pt; color: var(--muted); }
+
+  /* cover */
+  .cover { background: var(--cream); border-radius: 10px; padding: 26px 30px; margin-bottom: 16px; position: relative; }
+  .cover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--orange); border-radius: 10px 0 0 10px; }
+  .meta { display: flex; gap: 28px; margin-top: 14px; font-size: 9pt; color: var(--muted); }
+  .meta b { color: var(--ink); display: block; font-size: 9.5pt; }
+  .rule { background: var(--ink); color: #fff; border-radius: 8px; padding: 10px 16px; font-size: 11pt; margin: 0 0 14px; }
+  .rule b { color: #ffb27c; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; }
+  .card h4 { margin: 0 0 4px; font-size: 10pt; }
+  .card p { margin: 0; color: var(--muted); font-size: 9pt; }
+  .card.o { border-top: 3px solid var(--orange); }
+  .card.b { border-top: 3px solid var(--blue); }
+
+  ol.steps { margin: 0; padding-left: 0; list-style: none; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 3px 0 3px 28px; font-size: 9.5pt; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 8.5pt; font-weight: 700; text-align: center; line-height: 19px; }
+
+  .kpis { display: flex; gap: 12px; margin-top: 10px; }
+  .kpi { flex: 1; background: var(--cream); border-radius: 8px; padding: 10px 12px; }
+  .kpi .v { font-size: 17pt; font-weight: 700; letter-spacing: -0.5px; }
+  .kpi .l { font-size: 8.5pt; color: var(--muted); }
+
+  .diagram { max-height: 100mm; width: auto; max-width: 100%; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; display: block; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); border-bottom: 1.5px solid var(--ink); padding: 5px 8px; }
+  td { border-bottom: 1px solid var(--line); padding: 5px 8px; vertical-align: top; }
+  tr { break-inside: avoid; }
+  td.tool { font-weight: 600; white-space: nowrap; }
+  .pill { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .w1 { background: var(--orange-soft); color: #a44a12; }
+  .w4 { background: var(--blue-soft); color: #234ea6; }
+  .w5 { background: var(--sand); color: #5b5340; }
+
+  .weeks td { font-size: 8.6pt; }
+  .weeks td.wk { white-space: nowrap; }
+  .weeks td.wk b { display: block; font-size: 10pt; }
+  .weeks td.wk span { color: var(--muted); font-size: 8pt; }
+  .weeks td.exit { color: var(--ink); background: #fbf9f4; }
+  .phase { background: var(--cream); font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); padding: 3px 8px !important; }
+
+  .bars td { padding: 6px 8px; }
+  .bar { height: 10px; background: var(--orange); border-radius: 5px; }
+  .barwrap { width: 100%; background: #f0ece4; border-radius: 5px; }
+  .num { text-align: right; white-space: nowrap; }
+
+  .decisions li { margin-bottom: 6px; font-size: 9.5pt; }
+  .decisions li b { color: var(--ink); }
+  .note { font-size: 8.5pt; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; margin-top: 12px; }
+  .footer { position: fixed; bottom: -8mm; left: 0; right: 0; font-size: 7.5pt; color: var(--muted); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+
+
+<!-- PAGE 1: cover + overview -->
+<section class="page">
+  <div class="cover">
+    <div class="kicker">Internal · Engineering plan</div>
+    <h1>Fruition Voice Orchestrator</h1>
+    <div style="font-size:13pt;color:var(--muted)">Scalable solution overview and tool requirements</div>
+    <div class="meta">
+      <div><b>Scope</b>Engineering only</div>
+            <div><b>Timeline</b>Planned separately</div>
+      <div><b>Source</b>PRD v1 (20 Nov 2026)</div>
+    </div>
+  </div>
+
+  <div class="rule">Design rule: <b>ElevenLabs writes, Groq steers.</b> ElevenLabs' LLM writes every reply. Our decision tool picks the next step at key moments and never writes what the caller hears.</div>
+
+  <div class="grid2">
+    <div>
+      <h3>What we build</h3>
+      <p>An outbound voice-agent platform on ElevenLabs. The <b>orchestrator is Fruition's IP</b>: compliance gate, scheduling and pacing, pack compiler, decision tool, connectors, post-call scanner and releases.</p>
+      <p>Each client gets an <b>industry pack</b>: a declarative set of persona, flow, approved lines, knowledge, rules and connectors. A new client means a new pack, <b>never a change to the core</b>.</p>
+      <div class="kpis">
+        <div class="kpi"><div class="v">≤ 1.2 s</div><div class="l">Turn latency p50</div></div>
+        <div class="kpi"><div class="v">≤ 2.0 s</div><div class="l">Turn latency p95</div></div>
+        <div class="kpi"><div class="v">≤ 800 ms</div><div class="l">Decision tool p95</div></div>
+      </div>
+    </div>
+    <div>
+      <h3>How a call runs</h3>
+      <ol class="steps">
+        <li>Scheduler picks a lead that passes the compliance gate and pins a pack version.</li>
+        <li>The telephony connector places the call.</li>
+        <li>ElevenLabs calls our initiation webhook for the lead's details.</li>
+        <li>The agent speaks the fixed first message and disclosure.</li>
+        <li>At decision points the agent calls <code>decide_next_step</code>; Groq returns next state, intent and an approved line.</li>
+        <li>Legal lines are fixed "Say Literal" nodes, never generated.</li>
+        <li>Transfer or end → post-call webhook → ledger → scanner. A breach auto-pauses that pack version.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 2: architecture + scale -->
+<section class="page">
+  <div class="header"><h2>Architecture and how it scales</h2><span class="num">02</span></div>
+  <img class="diagram" src="../kickoff/architecture.png" alt="Architecture diagram">
+  <h3>Scaling levers</h3>
+  <div class="grid3" style="grid-template-columns:repeat(6,1fr);gap:8px">
+    <div class="card o"><h4>Stateless API</h4><p>FastAPI services scale out horizontally. Per-call state in Redis, written through to Postgres.</p></div>
+    <div class="card o"><h4>Queued post-call work</h4><p>Background workers off a queue; slow calls never block, and processing an event twice is harmless.</p></div>
+    <div class="card b"><h4>Concurrency ceiling</h4><p>The real limit is the ElevenLabs Enterprise plan. The pacer caps calls per minute per tenant to stay inside it.</p></div>
+    <div class="card o"><h4>Tenant isolation</h4><p>Row-level security in Postgres, a knowledge base per tenant and pack, one ElevenLabs agent per pack.</p></div>
+    <div class="card o"><h4>Regional deployment</h4><p>One deployment per region, close to the callers, to hold the latency targets.</p></div>
+    <div class="card o"><h4>Safe releases</h4><p>Per-client canary at 5–10% of calls; rollback in one command.</p></div>
+  </div>
+</section>
+
+<!-- PAGE 3: tools -->
+<section class="page" style="page-break-after:auto;break-after:auto">
+  <div class="header"><h2>Tool requirements</h2><span class="num">03</span></div>
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">A · Accounts and access <span style="text-transform:none;letter-spacing:0">(request at kickoff; some take days)</span></h3>
+      <table>
+        <tr><th>Tool</th><th>Purpose</th><th>Needed for</th></tr>
+        <tr><td class="tool">ElevenLabs Agents (Enterprise)</td><td>STT, turn-taking, reply LLM, TTS, workflows, evals. Staging + production workspaces.</td><td><span class="pill w1">Pilot</span></td></tr>
+        <tr><td class="tool">ElevenLabs test numbers</td><td>Pilot calls before client telephony exists</td><td><span class="pill w1">Pilot</span></td></tr>
+        <tr><td class="tool">Groq API key</td><td>Picks next state and intent at decision points</td><td><span class="pill w1">Pilot</span></td></tr>
+        <tr><td class="tool">Embedding API key</td><td>Vectors for client knowledge search</td><td><span class="pill w1">Pilot</span></td></tr>
+        <tr><td class="tool">Cloud account (AWS suggested)</td><td>Hosting in callers' region, secret store, access roles</td><td><span class="pill w1">Pilot</span></td></tr>
+        <tr><td class="tool">GitHub repo + Actions</td><td>Code and CI</td><td><span class="pill w1">Pilot</span></td></tr>
+        <tr><td class="tool">Twilio account</td><td>Telephony connector</td><td><span class="pill w4">Connectors</span></td></tr>
+        <tr><td class="tool">Client SIP trunk details</td><td>SIP connector</td><td><span class="pill w4">Connectors</span></td></tr>
+        <tr><td class="tool">Amazon Connect + access role</td><td>Telephony connector. ~3 s start, limited access: request early.</td><td><span class="pill w4">Connectors</span></td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 style="margin-top:0">B · Runtime stack</h3>
+      <table>
+        <tr><th>Area</th><th>Tool</th></tr>
+        <tr><td class="tool">Backend</td><td>Python 3.12+, FastAPI, Pydantic, uv</td></tr>
+        <tr><td class="tool">Workers</td><td>arq, Celery or Procrastinate (pick one up front)</td></tr>
+        <tr><td class="tool">Data</td><td>Postgres + pgvector, Redis, Alembic (hand-written migrations)</td></tr>
+        <tr><td class="tool">Containers</td><td>Docker, Compose locally; managed container service in cloud</td></tr>
+        <tr><td class="tool">Secrets</td><td>Cloud secret store, never in the repo</td></tr>
+      </table>
+      <h3>C · Quality and engineering</h3>
+      <table>
+        <tr><th>Area</th><th>Tool</th></tr>
+        <tr><td class="tool">Tests</td><td>pytest, Testcontainers, ElevenLabs simulations as release gate</td></tr>
+        <tr><td class="tool">Lint / types</td><td>ruff, mypy</td></tr>
+        <tr><td class="tool">Pack deploy</td><td>ElevenLabs CLI, driven by the pack compiler</td></tr>
+        <tr><td class="tool">AI harness</td><td>Claude Code (CLAUDE.md, hooks, permissions); builds the platform, not part of runtime</td></tr>
+      </table>
+      <h3>D · Observability</h3>
+      <table>
+        <tr><th>Area</th><th>Tool</th></tr>
+        <tr><td class="tool">Logs / tracing</td><td>Structured logs, one trace ID per call end to end</td></tr>
+        <tr><td class="tool">Metrics</td><td>Latency per step, cost per call, decision-tool p95</td></tr>
+        <tr><td class="tool">Alerts</td><td>Scanner breach, auto-pause, latency over target, concurrency near cap</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

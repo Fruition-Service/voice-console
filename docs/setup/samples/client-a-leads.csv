@@ -1,0 +1,8 @@
+Lead ID,Phone,First Name,Last Name,State,Consent,Debt
+A1,(415) 555-2671,John,Smith,CA,yes,24000
+A2,12345,Bad,Phone,NJ,yes,15000
+A3,(212) 555-0187,Nora,Consent,NY,no,15000
+A4,(312) 555-0142,Lou,Debt,IL,yes,5000
+A5,(415) 555-2671,Sam,Samephone,CA,yes,9000
+A6,+1 973 555 0123,Maria,Lopez,NJ,yes,
+A7,(646) 555-0199,,Noname,NY,yes,30000

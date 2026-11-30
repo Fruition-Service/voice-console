@@ -1,0 +1,37 @@
+# Human-owned. Thresholds for Client A stage 1 (ADR-017). Judged in code, never by an LLM.
+rules:
+  - id: decision_maker
+    slot: is_decision_maker
+    op: is_true
+    reason_code: not_decision_maker
+  - id: min_debt
+    slot: total_unsecured_debt_usd
+    op: gte
+    value: 7000
+    reason_code: debt_below_7k
+    educate_attempts: 1          # ask once about personal / unsecured loans
+  - id: card_closure
+    slot: agrees_close_cards
+    op: is_true
+    reason_code: refused_card_closure
+    educate_attempts: 1
+  - id: affordability
+    slot: agrees_program_payment
+    op: is_true
+    reason_code: refused_affordability
+    educate_attempts: 1
+
+# Checked at import (ADR-021). A field missing from the source passes; the call asks instead.
+lead_rules:
+  - id: listed_debt_min
+    slot: listed_debt
+    op: gte
+    value: 7000
+    reason_code: listed_debt_below_7k
+
+computed:
+  - id: program_payment_usd
+    kind: percent_with_floor
+    of_slot: total_unsecured_debt_usd
+    percent: 2
+    floor: 250

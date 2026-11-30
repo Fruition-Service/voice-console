@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruition Voice Agent</title>
+<style>
+:root{
+  --bg:#f7f6f2;--surface:#ffffff;--ink:#1d1d1b;--muted:#5f5e58;--line:#d9d6cc;
+  --el:#e8eefc;--el-b:#4a6fd1;--fr:#e7f5ec;--fr-b:#2f8a55;--ext:#fdf0e3;--ext-b:#c27a2c;
+  --tel:#f1ecfa;--tel-b:#7a55c2;--dl:#eeeeea;--dl-b:#77756c;--accent:#2f8a55;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#151513;--surface:#1f1f1c;--ink:#ecebe6;--muted:#a3a198;--line:#3a3934;
+    --el:#1d2740;--el-b:#7f9be6;--fr:#17301f;--fr-b:#5cc086;--ext:#35281a;--ext-b:#e0a25c;
+    --tel:#2a2140;--tel-b:#a88be0;--dl:#2a2a26;--dl-b:#a3a198;--accent:#5cc086;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151513;--surface:#1f1f1c;--ink:#ecebe6;--muted:#a3a198;--line:#3a3934;
+  --el:#1d2740;--el-b:#7f9be6;--fr:#17301f;--fr-b:#5cc086;--ext:#35281a;--ext-b:#e0a25c;
+  --tel:#2a2140;--tel-b:#a88be0;--dl:#2a2a26;--dl-b:#a3a198;--accent:#5cc086;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:20px;margin:48px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:28px 0 8px}
+p.lead{color:var(--muted);margin:0 0 24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.diagram{overflow-x:auto}
+.diagram svg{display:block;min-width:900px;width:100%;height:auto}
+svg text{fill:var(--ink);font-family:inherit}
+svg .t{font-size:13px;font-weight:600}
+svg .s{font-size:11.5px;fill:var(--muted)}
+svg .p{font-size:12px}
+.flow{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.flow li{display:flex;gap:10px;align-items:flex-start}
+.badge{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--surface);font-size:12px;font-weight:700;display:grid;place-items:center}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c);border:1px solid var(--cb)}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--bg)}
+td:first-child{font-weight:600;width:24%}
+tr:last-child td{border-bottom:0}
+code{font-size:13px;background:var(--bg);padding:1px 5px;border-radius:4px}
+.check{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:28px 1fr 130px;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.row .n{color:var(--muted);font-size:13px}
+.row .what{font-weight:600}
+.row .why{color:var(--muted);font-size:13px}
+.row select,.row input{font:inherit;font-size:13px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+.row input{grid-column:2 / 4;width:100%}
+.row[data-s="approved"]{border-color:var(--fr-b)}
+.row[data-s="change"]{border-color:var(--ext-b)}
+.row[data-s="discuss"]{border-color:var(--el-b)}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0 16px}
+.bar button{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.bar button.primary{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.stat{color:var(--muted);font-size:14px}
+@media (max-width:640px){.row{grid-template-columns:24px 1fr}.row select{grid-column:2}.row input{grid-column:2}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Fruition Voice Agent</h1>
+<p class="lead">Architecture overview, every requirement and what it's for, and the approval checklist. ElevenLabs does the talking. Fruition steers the call, enforces compliance and pacing, and connects to each client's phone system.</p>
+
+<h2>Architecture</h2>
+<div class="card diagram">
+<svg viewBox="0 0 1040 640" role="img" aria-label="Architecture diagram">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/>
+    </marker>
+  </defs>
+  <style>
+    .ln{stroke:var(--muted);stroke-width:1.6;fill:none}
+    .dash{stroke-dasharray:5 4}
+  </style>
+
+  <!-- Lead -->
+  <rect x="20" y="250" width="110" height="60" rx="10" style="fill:var(--surface);stroke:var(--line)"/>
+  <text x="75" y="276" text-anchor="middle" class="t">Lead</text>
+  <text x="75" y="294" text-anchor="middle" class="s">phone</text>
+
+  <!-- Telephony -->
+  <rect x="160" y="180" width="150" height="200" rx="12" style="fill:var(--tel);stroke:var(--tel-b)"/>
+  <text x="235" y="204" text-anchor="middle" class="t">Telephony</text>
+  <text x="235" y="219" text-anchor="middle" class="s">one connector each</text>
+  <g class="p">
+    <rect x="172" y="232" width="126" height="28" rx="6" style="fill:var(--surface);stroke:var(--tel-b)"/><text x="235" y="250" text-anchor="middle">ElevenLabs numbers</text>
+    <rect x="172" y="266" width="126" height="28" rx="6" style="fill:var(--surface);stroke:var(--tel-b)"/><text x="235" y="284" text-anchor="middle">Twilio</text>
+    <rect x="172" y="300" width="126" height="28" rx="6" style="fill:var(--surface);stroke:var(--tel-b)"/><text x="235" y="318" text-anchor="middle">Amazon Connect</text>
+    <rect x="172" y="334" width="126" height="28" rx="6" style="fill:var(--surface);stroke:var(--tel-b)"/><text x="235" y="352" text-anchor="middle">Client SIP trunk</text>
+  </g>
+
+  <!-- ElevenLabs -->
+  <rect x="340" y="40" width="220" height="440" rx="14" style="fill:var(--el);stroke:var(--el-b)"/>
+  <text x="450" y="66" text-anchor="middle" class="t">ElevenLabs Agent</text>
+  <text x="450" y="82" text-anchor="middle" class="s">Enterprise · staging + prod</text>
+  <g class="p">
+    <rect x="356" y="100" width="188" height="34" rx="7" style="fill:var(--surface);stroke:var(--el-b)"/><text x="450" y="121" text-anchor="middle">Speech-to-text</text>
+    <rect x="356" y="146" width="188" height="34" rx="7" style="fill:var(--surface);stroke:var(--el-b)"/><text x="450" y="167" text-anchor="middle">Hosted fast LLM (writes replies)</text>
+    <rect x="356" y="192" width="188" height="34" rx="7" style="fill:var(--surface);stroke:var(--el-b)"/><text x="450" y="213" text-anchor="middle">Text-to-speech</text>
+    <rect x="356" y="238" width="188" height="34" rx="7" style="fill:var(--surface);stroke:var(--el-b)"/><text x="450" y="259" text-anchor="middle">Workflow · Say Literal</text>
+    <rect x="356" y="284" width="188" height="34" rx="7" style="fill:var(--surface);stroke:var(--el-b)"/><text x="450" y="305" text-anchor="middle">Dynamic variables</text>
+    <rect x="356" y="330" width="188" height="34" rx="7" style="fill:var(--surface);stroke:var(--el-b)"/><text x="450" y="351" text-anchor="middle">Webhook tools</text>
+    <rect x="356" y="376" width="188" height="34" rx="7" style="fill:var(--surface);stroke:var(--el-b)"/><text x="450" y="397" text-anchor="middle">Eval criteria · simulations</text>
+    <rect x="356" y="422" width="188" height="34" rx="7" style="fill:var(--surface);stroke:var(--el-b)"/><text x="450" y="443" text-anchor="middle">Agent versioning</text>
+  </g>
+
+  <!-- Fruition backend -->
+  <rect x="600" y="40" width="230" height="440" rx="14" style="fill:var(--fr);stroke:var(--fr-b)"/>
+  <text x="715" y="66" text-anchor="middle" class="t">Fruition backend</text>
+  <text x="715" y="82" text-anchor="middle" class="s">FastAPI · Python 3.12 · Pydantic · worker</text>
+  <g class="p">
+    <rect x="616" y="100" width="198" height="34" rx="7" style="fill:var(--surface);stroke:var(--fr-b)"/><text x="715" y="121" text-anchor="middle">Initiation webhook</text>
+    <rect x="616" y="146" width="198" height="34" rx="7" style="fill:var(--surface);stroke:var(--fr-b)"/><text x="715" y="167" text-anchor="middle">decide_next_step</text>
+    <rect x="616" y="192" width="198" height="34" rx="7" style="fill:var(--surface);stroke:var(--fr-b)"/><text x="715" y="213" text-anchor="middle">Knowledge retrieval</text>
+    <rect x="616" y="238" width="198" height="34" rx="7" style="fill:var(--surface);stroke:var(--fr-b)"/><text x="715" y="259" text-anchor="middle">Post-call webhook → inbox</text>
+    <rect x="616" y="284" width="198" height="34" rx="7" style="fill:var(--surface);stroke:var(--fr-b)"/><text x="715" y="305" text-anchor="middle">Ledger</text>
+    <rect x="616" y="330" width="198" height="34" rx="7" style="fill:var(--surface);stroke:var(--fr-b)"/><text x="715" y="351" text-anchor="middle">Scanner + auto-pause</text>
+    <rect x="616" y="376" width="198" height="34" rx="7" style="fill:var(--surface);stroke:var(--fr-b)"/><text x="715" y="397" text-anchor="middle">Scheduler · compliance · pacer</text>
+    <rect x="616" y="422" width="198" height="34" rx="7" style="fill:var(--surface);stroke:var(--fr-b)"/><text x="715" y="443" text-anchor="middle">Release manager</text>
+  </g>
+
+  <!-- External services -->
+  <g class="p">
+    <rect x="870" y="60" width="150" height="50" rx="9" style="fill:var(--ext);stroke:var(--ext-b)"/>
+    <text x="945" y="82" text-anchor="middle" class="t">Groq</text><text x="945" y="98" text-anchor="middle" class="s">state + intent</text>
+    <rect x="870" y="125" width="150" height="50" rx="9" style="fill:var(--ext);stroke:var(--ext-b)"/>
+    <text x="945" y="147" text-anchor="middle" class="t">Embedding API</text><text x="945" y="163" text-anchor="middle" class="s">docs → vectors</text>
+    <rect x="870" y="190" width="150" height="76" rx="9" style="fill:var(--ext);stroke:var(--ext-b)"/>
+    <text x="945" y="212" text-anchor="middle" class="t">Postgres + pgvector</text>
+    <text x="945" y="229" text-anchor="middle" class="s">ledger · tenants · packs</text>
+    <text x="945" y="244" text-anchor="middle" class="s">knowledge · RLS</text>
+    <text x="945" y="259" text-anchor="middle" class="s">Alembic migrations</text>
+    <rect x="870" y="280" width="150" height="60" rx="9" style="fill:var(--ext);stroke:var(--ext-b)"/>
+    <text x="945" y="303" text-anchor="middle" class="t">Redis</text><text x="945" y="320" text-anchor="middle" class="s">call state · pacing · locks</text>
+    <rect x="870" y="354" width="150" height="50" rx="9" style="fill:var(--ext);stroke:var(--ext-b)"/>
+    <text x="945" y="376" text-anchor="middle" class="t">Secret store</text><text x="945" y="392" text-anchor="middle" class="s">API keys · client creds</text>
+    <rect x="870" y="418" width="150" height="62" rx="9" style="fill:var(--ext);stroke:var(--ext-b)"/>
+    <text x="945" y="440" text-anchor="middle" class="t">Observability</text><text x="945" y="456" text-anchor="middle" class="s">logs + trace ID</text><text x="945" y="471" text-anchor="middle" class="s">latency · cost · breaches</text>
+  </g>
+
+  <!-- Call-path arrows -->
+  <line x1="130" y1="280" x2="158" y2="280" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <line x1="310" y1="280" x2="338" y2="280" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <line x1="560" y1="117" x2="598" y2="117" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <line x1="560" y1="163" x2="598" y2="163" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <line x1="560" y1="255" x2="598" y2="255" class="ln" marker-end="url(#a)"/>
+
+  <!-- Backend to services -->
+  <line x1="830" y1="163" x2="868" y2="88" class="ln" marker-end="url(#a)"/>
+  <line x1="830" y1="209" x2="868" y2="152" class="ln" marker-end="url(#a)"/>
+  <line x1="830" y1="290" x2="868" y2="228" class="ln" marker-end="url(#a)"/>
+  <line x1="830" y1="393" x2="868" y2="315" class="ln" marker-end="url(#a)"/>
+
+  <!-- Dial path -->
+  <path d="M700 480 V500 H235 V382" class="ln" marker-end="url(#a)"/>
+
+  <!-- Number badges -->
+  <g style="font-size:11px;font-weight:700">
+    <circle cx="470" cy="500" r="11" style="fill:var(--accent)"/><text x="470" y="504" text-anchor="middle" style="fill:var(--surface)">1</text>
+    <circle cx="579" cy="104" r="10" style="fill:var(--accent)"/><text x="579" y="108" text-anchor="middle" style="fill:var(--surface)">2</text>
+    <circle cx="579" cy="150" r="10" style="fill:var(--accent)"/><text x="579" y="154" text-anchor="middle" style="fill:var(--surface)">3</text>
+    <circle cx="579" cy="242" r="10" style="fill:var(--accent)"/><text x="579" y="246" text-anchor="middle" style="fill:var(--surface)">4</text>
+  </g>
+
+  <!-- Delivery band -->
+  <text x="20" y="532" class="t">Delivery</text>
+  <g class="p">
+    <rect x="20" y="545" width="170" height="60" rx="9" style="fill:var(--dl);stroke:var(--dl-b)"/>
+    <text x="105" y="569" text-anchor="middle" class="t">Pack file</text><text x="105" y="586" text-anchor="middle" class="s">one per client campaign</text>
+    <rect x="225" y="545" width="170" height="60" rx="9" style="fill:var(--dl);stroke:var(--dl-b)"/>
+    <text x="310" y="569" text-anchor="middle" class="t">Pack compiler</text><text x="310" y="586" text-anchor="middle" class="s">pack → agent config</text>
+    <rect x="430" y="545" width="170" height="60" rx="9" style="fill:var(--dl);stroke:var(--dl-b)"/>
+    <text x="515" y="569" text-anchor="middle" class="t">ElevenLabs CLI</text><text x="515" y="586" text-anchor="middle" class="s">deploys the agent</text>
+    <rect x="635" y="545" width="190" height="60" rx="9" style="fill:var(--dl);stroke:var(--dl-b)"/>
+    <text x="730" y="569" text-anchor="middle" class="t">GitHub Actions CI</text><text x="730" y="586" text-anchor="middle" class="s">pytest · ruff · mypy</text>
+    <rect x="860" y="545" width="160" height="60" rx="9" style="fill:var(--dl);stroke:var(--dl-b)"/>
+    <text x="940" y="569" text-anchor="middle" class="t">Docker</text><text x="940" y="586" text-anchor="middle" class="s">hosted in callers' region</text>
+  </g>
+  <line x1="190" y1="575" x2="223" y2="575" class="ln" marker-end="url(#a)"/>
+  <line x1="395" y1="575" x2="428" y2="575" class="ln" marker-end="url(#a)"/>
+  <path d="M540 545 V482" class="ln dash" marker-end="url(#a)"/>
+</svg>
+
+<ol class="flow">
+  <li><span class="badge">1</span><span><b>Dial.</b> The scheduler picks a lead, the compliance gate checks hours, do-not-call status, consent and retries, and the pacer checks capacity. Then the call goes out through the client's telephony connector.</span></li>
+  <li><span class="badge">2</span><span><b>Call starts.</b> ElevenLabs calls our initiation webhook, and we return the lead's details as dynamic variables before the agent's first turn.</span></li>
+  <li><span class="badge">3</span><span><b>During the call.</b> ElevenLabs' LLM writes every reply. At key moments it calls <code>decide_next_step</code>, and we use Groq, Redis and knowledge retrieval to return the call's stage, what the lead wants, instructions and the approved line. Legal lines are spoken word for word by Say Literal.</span></li>
+  <li><span class="badge">4</span><span><b>After the call.</b> ElevenLabs sends the transcript to our post-call webhook. We save it to the inbox, record the outcome in the ledger, and the scanner checks it for breaches. Too many breaches pause the campaign automatically.</span></li>
+</ol>
+<div class="legend">
+  <span style="--c:var(--tel);--cb:var(--tel-b)">Telephony</span>
+  <span style="--c:var(--el);--cb:var(--el-b)">ElevenLabs (bought)</span>
+  <span style="--c:var(--fr);--cb:var(--fr-b)">Fruition (we build)</span>
+  <span style="--c:var(--ext);--cb:var(--ext-b)">Services and data</span>
+  <span style="--c:var(--dl);--cb:var(--dl-b)">Delivery</span>
+</div>
+</div>
+
+<h2>Requirements and what each is for</h2>
+
+<h3>Voice platform</h3>
+<div class="tbl"><table>
+<tr><th>Item</th><th>What it's for in the voice agent</th></tr>
+<tr><td>ElevenLabs Agents, Enterprise</td><td>Runs the live conversation: speech-to-text, the reply-writing LLM, text-to-speech and turn-taking. Enterprise gives us volume pricing, more calls at once, data retention and residency controls, and support.</td></tr>
+<tr><td>Staging + production workspaces</td><td>We can test new agents without touching live agents or real numbers.</td></tr>
+<tr><td>ElevenLabs CLI</td><td>Deploys agents from config files in GitHub. Every change is reviewed, repeatable and reversible, with no edits in the dashboard.</td></tr>
+<tr><td>Webhook tools</td><td>How the agent calls our server mid-call, mainly <code>decide_next_step</code>.</td></tr>
+<tr><td>Workflows (Say Literal)</td><td>Speak fixed lines (disclosures, transfer, close) exactly as written. The LLM can't rephrase them.</td></tr>
+<tr><td>Dynamic variables</td><td>Per-call placeholders like <code>{{first_name}}</code>.</td></tr>
+<tr><td>Initiation webhook</td><td>ElevenLabs asks us for those variables when the call connects.</td></tr>
+<tr><td>Post-call webhooks</td><td>Send us the transcript, recording and analysis after every call.</td></tr>
+<tr><td>Eval criteria</td><td>ElevenLabs grades every call against our rules, for example "was the disclosure given?"</td></tr>
+<tr><td>Simulations</td><td>Fake callers test an agent before release. These are automated conversation tests.</td></tr>
+<tr><td>Agent versioning</td><td>Each client stays on a known version, and we can roll back.</td></tr>
+</table></div>
+
+<h3>Telephony</h3>
+<div class="tbl"><table>
+<tr><th>Item</th><th>What it's for</th></tr>
+<tr><td>ElevenLabs numbers</td><td>The simplest way to place calls, with nothing to integrate. Pilot default.</td></tr>
+<tr><td>Twilio</td><td>For clients whose numbers already live on Twilio. Native ElevenLabs integration.</td></tr>
+<tr><td>Amazon Connect + AWS SDK</td><td>For clients whose contact centre runs on AWS. Their calls are routed to our agent, and the SDK controls that routing.</td></tr>
+<tr><td>Client SIP trunk</td><td>A direct connection to the client's own carrier, so they keep their existing lines and caller IDs.</td></tr>
+</table></div>
+
+<h3>LLMs</h3>
+<div class="tbl"><table>
+<tr><th>Item</th><th>What it's for</th></tr>
+<tr><td>ElevenLabs hosted fast LLM</td><td>Writes every reply. It runs inside ElevenLabs, so the caller hears little delay.</td></tr>
+<tr><td>Groq</td><td>Decides the call's stage and what the lead wants inside <code>decide_next_step</code>. It's very fast, and keeping these decisions in our own system means we control the compliance and flow logic.</td></tr>
+<tr><td>Embedding model API</td><td>Converts client documents into vectors so we can find the passage that answers a caller's question.</td></tr>
+</table></div>
+
+<h3>Backend</h3>
+<div class="tbl"><table>
+<tr><th>Item</th><th>What it's for</th></tr>
+<tr><td>Python 3.12+, FastAPI</td><td>The web server that receives every webhook.</td></tr>
+<tr><td>Pydantic</td><td>Checks the shape of incoming webhook payloads and pack files and rejects bad input.</td></tr>
+<tr><td>uv</td><td>Fast dependency installs and builds, with the same versions on every machine.</td></tr>
+<tr><td>Background worker</td><td>Runs work outside the live call: post-call processing, scheduling and retries. We pick one of arq, Celery or Procrastinate.</td></tr>
+</table></div>
+
+<h3>Data</h3>
+<div class="tbl"><table>
+<tr><th>Item</th><th>What it's for</th></tr>
+<tr><td>Postgres + pgvector</td><td>The main database: the ledger (audit trail of every call), tenants (clients), packs (campaign configs) and knowledge (searchable document vectors).</td></tr>
+<tr><td>Row-level security</td><td>The database itself prevents one client from ever seeing another client's rows.</td></tr>
+<tr><td>Redis</td><td>Fast in-memory state: each live call's stage between decision-tool calls, pacing counters, and locks so a lead is never dialled twice.</td></tr>
+<tr><td>Alembic</td><td>Versions database changes so local, staging and production stay identical.</td></tr>
+</table></div>
+
+<h3>Infrastructure</h3>
+<div class="tbl"><table>
+<tr><th>Item</th><th>What it's for</th></tr>
+<tr><td>Hosting in callers' region</td><td>The decision tool runs during the call, so network distance becomes silence on the line. Some countries also require call data to stay local.</td></tr>
+<tr><td>Public HTTPS endpoint</td><td>ElevenLabs and the phone providers must be able to reach our webhooks securely.</td></tr>
+<tr><td>Docker + Compose</td><td>The same build runs everywhere. Compose starts the app, Postgres and Redis locally with one command.</td></tr>
+<tr><td>Secret store</td><td>Holds API keys and client credentials, never in code or GitHub.</td></tr>
+<tr><td>Cross-account IAM role</td><td>A narrow, revocable permission for us in an Amazon Connect client's AWS account, with no shared passwords or keys.</td></tr>
+</table></div>
+
+<h3>Quality and delivery</h3>
+<div class="tbl"><table>
+<tr><th>Item</th><th>What it's for</th></tr>
+<tr><td>pytest + Testcontainers</td><td>Automated tests that run against a real Postgres and Redis, not fakes.</td></tr>
+<tr><td>ruff + mypy</td><td>Formatting, linting and type checks catch bugs before the code runs.</td></tr>
+<tr><td>GitHub + Actions CI</td><td>Runs all checks on every pull request. Failing code doesn't merge.</td></tr>
+<tr><td>Claude Code harness</td><td><code>CLAUDE.md</code> rules, hooks, skills and subagents keep AI-written code to our standards.</td></tr>
+</table></div>
+
+<h3>Observability</h3>
+<div class="tbl"><table>
+<tr><th>Item</th><th>What it's for</th></tr>
+<tr><td>Structured logs + trace ID</td><td>One search shows everything that happened on a single call.</td></tr>
+<tr><td>Per-turn latency p50 / p95</td><td>The typical wait for a reply, and the slowest 5% of waits, where calls start to feel broken.</td></tr>
+<tr><td>Decision tool latency</td><td>Our share of that wait.</td></tr>
+<tr><td>Cost per call</td><td>ElevenLabs, Groq and telephony costs added up. Needed for pricing.</td></tr>
+<tr><td>Scanner breaches</td><td>How often calls break the rules.</td></tr>
+</table></div>
+
+<h3>Components we build</h3>
+<div class="tbl"><table>
+<tr><th>Component</th><th>What it does</th></tr>
+<tr><td>Pack schema + loader</td><td>A pack is one config file per client campaign: persona, flow, legal lines, knowledge, rules, connectors, pacing and tests. The schema defines what's valid, and the loader reads and checks it. New clients need a new pack, not new code.</td></tr>
+<tr><td>Pack compiler</td><td>Turns a pack into an ElevenLabs agent (prompt, first message, Say Literal workflow, tools and eval criteria), which the CLI deploys.</td></tr>
+<tr><td>Decision tool</td><td><code>decide_next_step</code> returns the call's stage, what the lead wants, instructions, the approved line and the allowed next actions.</td></tr>
+<tr><td>Knowledge ingestion + retrieval</td><td>Splits and embeds client documents. Retrieval runs only on questions or objections and only uses a passage that is relevant enough.</td></tr>
+<tr><td>Scheduler, compliance gate, pacer</td><td>Who to call and when, whether the call is allowed, and how many calls run at once.</td></tr>
+<tr><td>Connector interface</td><td>One standard interface for every phone provider. All provider-specific code lives here.</td></tr>
+<tr><td>Initiation webhook</td><td>Sends the lead's details to the agent before its first turn.</td></tr>
+<tr><td>Post-call webhook, inbox, ledger</td><td>Saves the raw payload first so nothing is lost and duplicates are ignored, then records the outcome.</td></tr>
+<tr><td>Scanner + auto-pause</td><td>Checks every transcript for breaches and pauses a campaign that crosses the threshold.</td></tr>
+<tr><td>Release manager</td><td>Version pins per client, a canary rollout to a small share of calls, and one-step rollback.</td></tr>
+</table></div>
+
+<h2>What I need from Fruition to build it</h2>
+<p class="stat">These are the accounts, access and inputs I need Fruition to provide before I can build and test each part. "Needed by" is the point where the work blocks without it.</p>
+
+<h3>Accounts and API keys</h3>
+<div class="tbl"><table>
+<tr><th>What I need</th><th>Why</th><th>Needed by</th></tr>
+<tr><td>ElevenLabs account, with staging and production workspaces</td><td>To build, test and deploy agents. A trial or lower plan is enough for staging; Enterprise is needed before live volume.</td><td>Week 1</td></tr>
+<tr><td>ElevenLabs API keys, one per workspace</td><td>The CLI deploys agents with these, and the backend uses them to check webhook signatures.</td><td>Week 1</td></tr>
+<tr><td>Groq account + API key</td><td>Powers <code>decide_next_step</code>.</td><td>Week 1</td></tr>
+<tr><td>Embedding model API key (provider to agree)</td><td>Builds the knowledge base from client documents.</td><td>Before knowledge work</td></tr>
+<tr><td>Claude Code seat</td><td>The development harness the codebase is built with.</td><td>Week 1</td></tr>
+</table></div>
+
+<h3>Code and infrastructure</h3>
+<div class="tbl"><table>
+<tr><th>What I need</th><th>Why</th><th>Needed by</th></tr>
+<tr><td>GitHub repository under the Fruition org, with admin access and Actions enabled</td><td>Code, pull requests, CI and deploys live here.</td><td>Week 1</td></tr>
+<tr><td>Cloud account (AWS or agreed provider) in the callers' region, with a staging and production environment</td><td>Hosts the backend, worker, Postgres and Redis.</td><td>Before the first webhook test</td></tr>
+<tr><td>Managed Postgres (with pgvector) and Redis, or permission to create them</td><td>Ledger, tenants, packs, knowledge and live call state.</td><td>Before the first webhook test</td></tr>
+<tr><td>A domain or subdomain + DNS access (e.g. <code>voice.fruition…</code>)</td><td>The public HTTPS address ElevenLabs sends webhooks to.</td><td>Before the first webhook test</td></tr>
+<tr><td>Secret store access</td><td>Where all keys and client credentials are kept.</td><td>Before staging deploy</td></tr>
+<tr><td>Monthly budget approval for staging usage</td><td>ElevenLabs minutes, Groq, embeddings, hosting and test calls all cost money during development.</td><td>Week 1</td></tr>
+</table></div>
+
+<h3>Telephony for testing</h3>
+<div class="tbl"><table>
+<tr><th>What I need</th><th>Why</th><th>Needed by</th></tr>
+<tr><td>One or two ElevenLabs phone numbers in the callers' country</td><td>Pilot calls run on these.</td><td>Before test calls</td></tr>
+<tr><td>Test phones we're allowed to call</td><td>End-to-end testing without calling real leads.</td><td>Before test calls</td></tr>
+<tr><td>Twilio sandbox account, if a client uses Twilio</td><td>To build and test the Twilio connector.</td><td>When that client is confirmed</td></tr>
+<tr><td>Test Amazon Connect instance + the cross-account IAM role, if a client uses Connect</td><td>To build and test the Connect connector.</td><td>When that client is confirmed</td></tr>
+</table></div>
+
+<h3>Client and business inputs</h3>
+<div class="tbl"><table>
+<tr><th>What I need</th><th>Why</th><th>Needed by</th></tr>
+<tr><td>Client A's script, persona and call goals</td><td>The content of the first pack.</td><td>Before the first pack</td></tr>
+<tr><td>Exact legal wording: disclosures, consent, transfer and close lines</td><td>Spoken word for word by Say Literal. These must come from Fruition or the client, not from me.</td><td>Before test calls</td></tr>
+<tr><td>Compliance rules: calling hours, do-not-call lists, consent rules, retry limits</td><td>What the compliance gate enforces.</td><td>Before any real dialling</td></tr>
+<tr><td>Client A's knowledge documents (FAQs, product sheets, pricing)</td><td>The knowledge base the agent answers questions from.</td><td>Before knowledge work</td></tr>
+<tr><td>Sample leads (fake or consented)</td><td>To test the initiation webhook, scheduler and pacer.</td><td>Before test calls</td></tr>
+<tr><td>Where outcomes should go (CRM, sheet or our inbox only)</td><td>Decides whether the post-call step needs a CRM connector.</td><td>Before go-live</td></tr>
+<tr><td>Transfer target: number or queue for live handoff, and its hours</td><td>Where the agent sends interested leads.</td><td>Before test calls</td></tr>
+</table></div>
+
+<h3>People and decisions</h3>
+<div class="tbl"><table>
+<tr><th>What I need</th><th>Why</th><th>Needed by</th></tr>
+<tr><td>One decision-maker for scope and sign-off</td><td>Someone who can approve the checklist below and unblock open questions.</td><td>Week 1</td></tr>
+<tr><td>A compliance or legal contact</td><td>To approve the legal lines and the compliance rules.</td><td>Before test calls</td></tr>
+<tr><td>Answers to the three open questions (region, Twilio or Connect, knowledge base)</td><td>Region decides hosting; the other two decide what gets built first.</td><td>Week 1</td></tr>
+</table></div>
+
+<h2>Approval checklist</h2>
+<p class="stat">Mark each item Approved, Change or Discuss and add a note where needed. Your answers are saved in this browser. "Copy summary" puts a plain-text version on your clipboard to paste back.</p>
+<div class="bar">
+  <button class="primary" id="copy">Copy summary</button>
+  <button id="reset">Reset</button>
+  <span class="stat" id="count"></span>
+</div>
+<div class="check" id="list"></div>
+
+</main>
+<script>
+const items = [
+  ["ElevenLabs Agents, Enterprise plan","Staging and production workspaces"],
+  ["Agents deployed from code with the ElevenLabs CLI","No dashboard edits"],
+  ["ElevenLabs feature set","Webhook tools, Say Literal, dynamic variables, initiation and post-call webhooks, evals, simulations, versioning"],
+  ["Telephony: four connectors","ElevenLabs numbers as pilot default, plus Twilio, Amazon Connect and SIP"],
+  ["ElevenLabs LLM writes replies, Groq makes decisions","Groq only picks the call's stage and the lead's intent"],
+  ["Embedding model API","Provider still to choose"],
+  ["Backend: Python 3.12+, FastAPI, Pydantic, uv",""],
+  ["Background worker","arq, Celery or Procrastinate"],
+  ["Postgres + pgvector with row-level security","Ledger, tenants, packs, knowledge"],
+  ["Redis for call state, pacing and locks",""],
+  ["Alembic for migrations",""],
+  ["Hosting in callers' region + public HTTPS endpoint",""],
+  ["Docker + Docker Compose",""],
+  ["Secret store","AWS Secrets Manager or similar"],
+  ["Cross-account IAM role for Amazon Connect clients",""],
+  ["Testing and CI","pytest, Testcontainers, ruff, mypy, GitHub Actions"],
+  ["Claude Code harness","CLAUDE.md, hooks, skills, subagents"],
+  ["Observability","Trace ID per call; p50/p95 latency, decision-tool latency, cost per call, breaches"],
+  ["Components to build (all 10)","Pack schema → release manager"],
+  ["OPEN: Callers' region","Decides hosting and data rules"],
+  ["OPEN: Twilio or Amazon Connect, per client","Decides which connector we build first"],
+  ["OPEN: pgvector KB or ElevenLabs built-in KB","Control and isolation vs. faster setup"]
+];
+const KEY = "fruition-va-approval-v1";
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { state = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const list = document.getElementById("list");
+const count = document.getElementById("count");
+
+function render() {
+  list.innerHTML = "";
+  items.forEach(([what, why], i) => {
+    const s = state[i] || { status: "", note: "" };
+    const row = document.createElement("div");
+    row.className = "row";
+    row.dataset.s = s.status;
+    row.innerHTML = `
+      <span class="n">${i + 1}</span>
+      <div><div class="what"></div><div class="why"></div></div>
+      <select>
+        <option value="">Pending</option>
+        <option value="approved">Approved</option>
+        <option value="change">Change</option>
+        <option value="discuss">Discuss</option>
+      </select>
+      <input placeholder="Note (optional)">`;
+    row.querySelector(".what").textContent = what;
+    row.querySelector(".why").textContent = why;
+    const sel = row.querySelector("select");
+    const inp = row.querySelector("input");
+    sel.value = s.status;
+    inp.value = s.note;
+    sel.onchange = () => { state[i] = { ...(state[i] || {}), status: sel.value, note: inp.value }; row.dataset.s = sel.value; save(); tally(); };
+    inp.oninput = () => { state[i] = { ...(state[i] || {}), status: sel.value, note: inp.value }; save(); };
+    list.appendChild(row);
+  });
+  tally();
+}
+function tally() {
+  const v = Object.values(state).map(x => x.status);
+  const n = k => v.filter(x => x === k).length;
+  count.textContent = `${n("approved")} approved · ${n("change")} change · ${n("discuss")} discuss · ${items.length - n("approved") - n("change") - n("discuss")} pending`;
+}
+document.getElementById("copy").onclick = async () => {
+  const label = { approved: "APPROVED", change: "CHANGE", discuss: "DISCUSS", "": "PENDING" };
+  const text = items.map(([w], i) => {
+    const s = state[i] || { status: "", note: "" };
+    return `${i + 1}. [${label[s.status || ""]}] ${w}${s.note ? " — " + s.note : ""}`;
+  }).join("\n");
+  try { await navigator.clipboard.writeText(text); count.textContent = "Copied to clipboard"; setTimeout(tally, 1500); }
+  catch (e) { prompt("Copy this:", text); }
+};
+document.getElementById("reset").onclick = () => { state = {}; save(); render(); };
+render();
+</script>
+</body>
+</html>

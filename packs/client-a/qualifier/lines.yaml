@@ -1,0 +1,31 @@
+first_message: >-
+  Hi, is this {{first_name}}? This is Alex, a virtual assistant calling for {{company_name}} about
+  options for paying down credit card debt. This call may be recorded. Is now an okay time for a
+  couple of quick questions?
+disclosure: null
+transfer: >-
+  Great, you look like a good fit. I'm going to connect you with one of our debt specialists who
+  will walk you through the details. Please stay on the line.
+fallback: >-
+  I'm sorry, I'm having a technical problem on my end. A specialist will follow up with you.
+  Thank you for your time, goodbye.
+dnc: Understood, I'll make sure you're not called again. Have a good day.
+wrong_person: I'm sorry for the trouble, I must have the wrong number. Have a good day.
+filler: One moment.
+close:
+  not_decision_maker: Thanks for your time. We'll try to reach them at a better time. Goodbye.
+  debt_below_7k: >-
+    Thanks for sharing that. This program needs at least seven thousand dollars of unsecured debt,
+    so it isn't the right fit right now. Have a good day.
+  refused_card_closure: Understood, the program does need the cards closed, so it may not be the right fit. Thanks for your time.
+  refused_affordability: Understood, thanks for your time. Have a good day.
+  callback: Thanks, we'll call back then. Have a good day.
+  not_interested: No problem at all. Thanks for your time, goodbye.
+objections:
+  who_are_you: I'm a virtual assistant for {{company_name}}, calling about options for paying down credit card debt.
+  how_got_my_info: I don't have the details of the list on this call, but the specialist can answer that for you.
+  is_this_a_scam: Fair question. I won't ask for any bank or card numbers on this call, and you can ask the specialist anything.
+  is_this_a_loan: No, it isn't a loan. It's a debt relief program, and the specialist explains how it works.
+  credit_score: Your credit may be affected while you're in the program. The specialist can explain the details.
+  cost_fees: The specialist covers all of the costs with you. I'm not able to quote them.
+  are_you_human: I'm an AI assistant. A human specialist takes over if it looks like a good fit.

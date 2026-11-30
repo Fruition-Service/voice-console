@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800" viewBox="0 0 1600 800" font-family="Inter, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6B7280"/>
+    </marker>
+    <style>
+      .t { font-size: 20px; font-weight: 700; fill: #161B26; }
+      .s { font-size: 17px; fill: #4A5262; }
+      .bl { font-family: 'JetBrains Mono', Menlo, monospace; font-size: 18px; font-weight: 700; fill: #161B26; }
+      .bo { font-size: 17px; fill: #4A5262; }
+      .lk { font-family: 'JetBrains Mono', Menlo, monospace; font-size: 16px; fill: #4A5262; }
+      .fr { fill: #FBFAF6; stroke: #E8742A; stroke-width: 3; }
+      .el { fill: #FBFAF6; stroke: #3B6FD8; stroke-width: 3; }
+      .ex { fill: #FBFAF6; stroke: #9A9686; stroke-width: 2; }
+      .ar { stroke: #6B7280; stroke-width: 2; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="800" fill="#F3F1EB"/>
+  <text x="40" y="52" font-family="'Space Grotesk', Inter, Arial, sans-serif" font-size="30" font-weight="700" fill="#161B26">Fruition Voice Orchestrator · Architecture</text>
+  <text x="1560" y="52" text-anchor="end" class="s">ElevenLabs writes the replies · Groq steers at decision points</text>
+
+  <!-- CONTROL band -->
+  <rect x="40" y="80" width="1520" height="150" rx="16" fill="#F6E6D8"/>
+  <text x="60" y="148" class="bl">CONTROL</text>
+  <text x="60" y="172" class="bo">Fruition</text>
+  <rect x="230" y="105" width="290" height="100" rx="10" class="ex"/>
+  <text x="248" y="145" class="t">Lead sources</text>
+  <text x="248" y="175" class="s">CSV · CRM connector</text>
+  <line x1="522" y1="155" x2="556" y2="155" class="ar" marker-end="url(#ah)"/>
+  <rect x="560" y="105" width="300" height="100" rx="10" class="fr"/>
+  <text x="578" y="145" class="t">Compliance gate</text>
+  <text x="578" y="175" class="s">consent · DNC · hours · caps</text>
+  <line x1="862" y1="155" x2="896" y2="155" class="ar" marker-end="url(#ah)"/>
+  <rect x="900" y="105" width="300" height="100" rx="10" class="fr"/>
+  <text x="918" y="145" class="t">Scheduler + pacer</text>
+  <text x="918" y="175" class="s">dials matched to free humans</text>
+  <rect x="1240" y="105" width="300" height="100" rx="10" class="fr"/>
+  <text x="1258" y="145" class="t">Pack compiler</text>
+  <text x="1258" y="175" class="s">pack → ElevenLabs agent</text>
+
+
+  <!-- REAL-TIME band -->
+  <rect x="40" y="290" width="1520" height="170" rx="16" fill="#E2E8F5"/>
+  <text x="60" y="368" class="bl">REAL-TIME</text>
+  <text x="60" y="392" class="bo">per call</text>
+  <rect x="230" y="315" width="200" height="120" rx="10" class="ex"/>
+  <text x="248" y="357" class="t">Consumer</text>
+  <text x="248" y="387" class="s">US phone</text>
+  <line x1="433" y1="375" x2="457" y2="375" class="ar" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <rect x="460" y="315" width="230" height="120" rx="10" class="ex"/>
+  <text x="478" y="357" class="t">Telephony</text>
+  <text x="478" y="387" class="s">client SIP / Twilio</text>
+  <text x="478" y="410" class="s">or ElevenLabs numbers</text>
+  <line x1="693" y1="375" x2="717" y2="375" class="ar" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <rect x="720" y="315" width="330" height="120" rx="10" class="el"/>
+  <text x="738" y="357" class="t">ElevenLabs agent</text>
+  <text x="738" y="387" class="s">STT · turn-taking · hosted LLM</text>
+  <text x="738" y="410" class="s">TTS · first message · Literal Say</text>
+  <line x1="1053" y1="375" x2="1077" y2="375" class="ar" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <rect x="1080" y="315" width="250" height="120" rx="10" class="fr"/>
+  <text x="1098" y="357" class="t">Decision tool</text>
+  <text x="1098" y="387" class="s">Groq: state + intent</text>
+  <text x="1098" y="410" class="s">Redis · pgvector</text>
+  <line x1="1333" y1="375" x2="1357" y2="375" class="ar" marker-end="url(#ah)"/>
+  <rect x="1360" y="315" width="180" height="120" rx="10" class="ex"/>
+  <text x="1378" y="357" class="t">Human agent</text>
+  <text x="1378" y="387" class="s">via dialer</text>
+  <text x="1378" y="410" class="s">connector</text>
+
+
+  <!-- ASYNC band -->
+  <rect x="40" y="510" width="1520" height="150" rx="16" fill="#E4E1D7"/>
+  <text x="60" y="578" class="bl">ASYNC</text>
+  <text x="60" y="602" class="bo">data &amp; ops</text>
+  <rect x="230" y="535" width="236" height="100" rx="10" class="el"/>
+  <text x="248" y="575" class="t">Webhooks</text>
+  <text x="248" y="605" class="s">transcript · eval results</text>
+  <line x1="468" y1="585" x2="494" y2="585" class="ar" marker-end="url(#ah)"/>
+  <rect x="498" y="535" width="236" height="100" rx="10" class="fr"/>
+  <text x="516" y="575" class="t">Inbox</text>
+  <text x="516" y="605" class="s">each event once</text>
+  <line x1="736" y1="585" x2="762" y2="585" class="ar" marker-end="url(#ah)"/>
+  <rect x="766" y="535" width="236" height="100" rx="10" class="fr"/>
+  <text x="784" y="575" class="t">Ledger</text>
+  <text x="784" y="605" class="s">Postgres · audit · RLS</text>
+  <line x1="1004" y1="585" x2="1030" y2="585" class="ar" marker-end="url(#ah)"/>
+  <rect x="1034" y="535" width="236" height="100" rx="10" class="fr"/>
+  <text x="1052" y="575" class="t">Scanner</text>
+  <text x="1052" y="605" class="s">100% of calls</text>
+  <line x1="1272" y1="585" x2="1298" y2="585" class="ar" marker-end="url(#ah)"/>
+  <rect x="1302" y="535" width="238" height="100" rx="10" class="fr"/>
+  <text x="1320" y="575" class="t">Auto-pause</text>
+  <text x="1320" y="605" class="s">on any breach</text>
+
+  <!-- links between bands (drawn last so they sit on top) -->
+  <path d="M1390 207 L1390 248 L820 248 L820 311" class="ar" marker-end="url(#ah)"/>
+  <text x="560" y="240" class="lk">one agent per pack</text>
+  <line x1="1000" y1="207" x2="1000" y2="311" class="ar" marker-end="url(#ah)"/>
+  <text x="1012" y="280" class="lk">dial: lead · tenant · pack version</text>
+  <path d="M790 437 L790 492 L345 492 L345 531" class="ar" marker-end="url(#ah)"/>
+  <text x="400" y="484" class="lk">post-call webhooks</text>
+  <path d="M1205 437 L1205 505 L900 505 L900 531" class="ar" marker-end="url(#ah)"/>
+  <text x="1217" y="490" class="lk">every decision logged</text>
+
+  <!-- legend -->
+  <rect x="40" y="700" width="22" height="22" rx="4" class="fr"/>
+  <text x="72" y="718" class="s">Fruition (our IP)</text>
+  <rect x="230" y="700" width="22" height="22" rx="4" class="el"/>
+  <text x="262" y="718" class="s">ElevenLabs</text>
+  <rect x="390" y="700" width="22" height="22" rx="4" class="ex"/>
+  <text x="422" y="718" class="s">Client / external</text>
+  <text x="1560" y="718" text-anchor="end" class="s">Target: p50 ≤ 1.2 s · p95 ≤ 2.0 s end of speech → first audio · all US regions</text>
+  <text x="40" y="770" class="s">Multi-tenant core · one ElevenLabs agent per client pack · client’s workspace or Fruition’s · custom code only in connectors</text>
+</svg>

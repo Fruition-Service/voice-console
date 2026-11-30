@@ -1,0 +1,23 @@
+# Client A (True Voice Hub). Secrets are referenced by env var name, never stored here.
+tenant_id: client-a
+display_name: True Voice Hub
+packs:
+  - client-a-qualifier
+dynamic_variables:
+  company_name: True Voice Hub   # chosen 2026-11-27 for testing; confirm the TSR seller identity with the client before live calls
+connectors:
+  crm:
+    type: csv
+    mapping:
+      external_id: Lead ID
+      phone_e164: Phone
+      first_name: First Name
+      last_name: Last Name
+      state: State
+      consent: Consent
+      attributes:
+        listed_debt: Debt
+    outcome_columns:
+      outcome: Call Result
+      disqualify_reason: Reason
+      closer_summary: Notes

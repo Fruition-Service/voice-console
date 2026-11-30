@@ -1,0 +1,13 @@
+.venv
+.git
+.env
+.env.*
+!.env.example
+docs
+tests
+elevenlabs
+.claude
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache

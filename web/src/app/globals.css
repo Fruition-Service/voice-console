@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/* Fruition design system, adapted for a dark console.
+   Brand tokens: ink #111111, accent #5B2D8F, accent-soft #E8E0F0, muted #6B6B6B,
+   delivery #4CAF50, integration #2196F3, external #F5A623. On dark surfaces the accent is
+   lifted (accent-ink) so text stays readable; #5B2D8F stays the fill for primary actions. */
+:root {
+  --bg: #0d0c10;
+  --surface: #16141b;
+  --surface-2: #1e1b25;
+  --surface-3: #27232f;
+  --edge: #2c2836;
+  --ink: #f2f0f5;
+  --muted: #9b96a5;
+  --faint: #6b6675;
+  --accent: #5b2d8f;
+  --accent-hover: #6c38a8;
+  --accent-ink: #b48ae6;
+  --accent-soft: #241a33;
+  --delivery: #4caf50;
+  --delivery-soft: #14281a;
+  --integration: #2196f3;
+  --external: #f5a623;
+  --external-soft: #2e2410;
+  --danger: #e5484d;
+  --danger-soft: #2e1416;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-delivery: var(--delivery);
+  --color-delivery-soft: var(--delivery-soft);
+  --color-integration: var(--integration);
+  --color-external: var(--external);
+  --color-external-soft: var(--external-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+  color-scheme: dark;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}

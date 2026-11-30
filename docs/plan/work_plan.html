@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voice Orchestrator Work Plan</title>
+<style>
+  @page { size: A4 landscape; margin: 14mm 16mm; }
+  :root {
+    --ink: #1d2330; --muted: #5b6372; --line: #d9d4c9; --paper: #ffffff;
+    --cream: #f4f1ea; --orange: #e0702a; --orange-soft: #fbeadd;
+    --blue: #3a6fd8; --blue-soft: #e4ebfa; --sand: #e8e3d8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 10pt/1.45 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.5px; }
+  h2 { font-size: 15pt; margin: 0; letter-spacing: -0.2px; }
+  h3 { font-size: 10.5pt; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+  p { margin: 0 0 8px; }
+  .kicker { font-size: 8.5pt; text-transform: uppercase; letter-spacing: 1.4px; color: var(--orange); font-weight: 700; margin-bottom: 4px; }
+  .header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 14px; }
+  .header .num { font-size: 9pt; color: var(--muted); }
+  .cover { background: var(--cream); border-radius: 10px; padding: 26px 30px; margin-bottom: 16px; position: relative; }
+  .cover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--orange); border-radius: 10px 0 0 10px; }
+  .meta { display: flex; gap: 28px; margin-top: 14px; font-size: 9pt; color: var(--muted); }
+  .meta b { color: var(--ink); display: block; font-size: 9.5pt; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .kpis { display: flex; gap: 12px; margin-bottom: 14px; }
+  .kpi { flex: 1; background: var(--cream); border-radius: 8px; padding: 10px 12px; }
+  .kpi .v { font-size: 17pt; font-weight: 700; letter-spacing: -0.5px; }
+  .kpi .l { font-size: 8.5pt; color: var(--muted); }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: #fff; }
+  .card h4 { margin: 0 0 2px; font-size: 11pt; }
+  .card .role { font-size: 8.5pt; color: var(--muted); margin-bottom: 8px; }
+  .card ul { margin: 0; padding-left: 16px; font-size: 9.3pt; }
+  .card li { margin-bottom: 3px; }
+  .card.o { border-top: 3px solid var(--orange); }
+  .card.b { border-top: 3px solid var(--blue); }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); border-bottom: 1.5px solid var(--ink); padding: 5px 8px; }
+  td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; }
+  tr { break-inside: avoid; }
+  .weeks td { font-size: 8.8pt; }
+  .weeks td ul { margin: 0; padding-left: 14px; }
+  .weeks td li { margin-bottom: 2px; }
+  .weeks td.wk { white-space: nowrap; }
+  .weeks td.wk b { display: block; font-size: 10.5pt; }
+  .weeks td.wk span { display: block; color: var(--muted); font-size: 8pt; }
+  .weeks td.wk em { display: inline-block; margin-top: 4px; font-style: normal; font-size: 7.5pt; font-weight: 700; padding: 1px 7px; border-radius: 10px; background: var(--orange-soft); color: #a44a12; }
+  .weeks td.exit { background: #fbf9f4; }
+  .days { display: block; font-size: 7.5pt; color: var(--muted); font-weight: 700; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .bars td { padding: 5px 8px; }
+  .bar { height: 10px; border-radius: 5px; }
+  .bar.o { background: var(--orange); } .bar.b { background: var(--blue); }
+  .barwrap { width: 100%; background: #f0ece4; border-radius: 5px; }
+  .num { text-align: right; white-space: nowrap; }
+  tr.total td { font-weight: 700; border-bottom: 1.5px solid var(--ink); }
+  ul.plain { margin: 0; padding-left: 16px; font-size: 9.3pt; }
+  ul.plain li { margin-bottom: 4px; }
+  .note { font-size: 8.5pt; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<section class="page">
+  <div class="cover">
+    <div class="kicker">Internal · Work plan</div>
+    <h1>Fruition Voice Orchestrator</h1>
+    <div style="font-size:13pt;color:var(--muted)">4-week work distribution and effort plan</div>
+    <div class="meta">
+      <div><b>Window</b>30 Nov – 24 Dec 2026</div>
+      <div><b>Technical lead</b>Priyanshu Kumar</div>
+      <div><b>Engineering support</b>Vineet Kaul (~50%)</div>
+      <div><b>Companion</b>Solution overview and tool requirements</div>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">4 weeks</div><div class="l">Foundation → pilot → Client A go-live readiness</div></div>
+    <div class="kpi"><div class="v">~28.5 days</div><div class="l">Total person-days (19 + 9.5)</div></div>
+    <div class="kpi"><div class="v">2 Dec</div><div class="l">Client A requirements needed from Fruition</div></div>
+    <div class="kpi"><div class="v">18 Dec</div><div class="l">Pilot acceptance criteria pass</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card o">
+      <h4>Priyanshu Kumar</h4>
+      <div class="role">Technical lead · full-time · owns all technical sections and final decisions</div>
+      <ul>
+        <li>API keys, repo, agent harness, CI, Docker, DNS and TLS</li>
+        <li>Contracts, decision tool (<code>decide_next_step</code>), call state, fallback</li>
+        <li>Pack format, loader, compiler and ElevenLabs agent setup</li>
+        <li>Scheduler, pacer, canary and rollback; telephony connector</li>
+        <li>Latency, tuning, monitoring; reviews all of Vineet's work</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h4>Vineet Kaul</h4>
+      <div class="role">Engineering support · ~2.5 days a week · data orchestration</div>
+      <ul>
+        <li>Knowledge ingest: Client A documents → chunks → pgvector, retrieval</li>
+        <li>Post-call pipeline: webhook → inbox → ledger, cost per call</li>
+        <li>Leads and scheduling data: CSV import, do-not-call list, calling hours</li>
+        <li>Scanner, auto-pause and QA reports from the ledger</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 2 -->
+<section class="page">
+  <div class="header"><h2>Week-by-week plan</h2><span class="num">02</span></div>
+  <table class="weeks">
+    <tr><th style="width:13%">Week</th><th style="width:33%">Priyanshu · technical lead</th><th style="width:30%">Vineet · data orchestration</th><th style="width:24%">Exit check</th></tr>
+    <tr>
+      <td class="wk"><b>W1</b><span>30 Nov – 4 Dec</span><em>Foundation</em></td>
+      <td><span class="days">5 days</span><ul>
+        <li>Store API keys in the secret store; request all access</li>
+        <li>Repo, agent harness (CLAUDE.md, hooks), CI, Docker</li>
+        <li>Domain, DNS and TLS for webhook endpoints (US)</li>
+        <li>Latency test on a real call; freeze contracts</li>
+        <li>Decision tool skeleton + Redis call state</li></ul></td>
+      <td><span class="days">2.5 days</span><ul>
+        <li>Collect Client A requirements and documents from Fruition</li>
+        <li>Postgres schema: leads, calls, decisions, inbox, knowledge</li>
+        <li>Knowledge ingest prototype</li></ul></td>
+      <td class="exit">Real call measured end to end; contracts frozen; Client A requirements received</td>
+    </tr>
+    <tr>
+      <td class="wk"><b>W2</b><span>7 – 11 Dec</span><em>Core build</em></td>
+      <td><span class="days">5 days</span><ul>
+        <li>Pack loader + compiler → Client A agent in staging</li>
+        <li><code>decide_next_step</code> with Groq, 800 ms deadline, fallback line</li>
+        <li>Initiation webhook with dynamic variables</li>
+        <li>Fixed lines: disclosure, transfer, close</li></ul></td>
+      <td><span class="days">2.5 days</span><ul>
+        <li>Retrieval with score threshold, wired to the decision tool</li>
+        <li>Lead CSV import; do-not-call list and calling hours</li>
+        <li>Post-call webhook → inbox → ledger</li></ul></td>
+      <td class="exit">A Client A test call runs end to end on test numbers and lands in the ledger</td>
+    </tr>
+    <tr>
+      <td class="wk"><b>W3</b><span>14 – 18 Dec</span><em>Pilot complete</em></td>
+      <td><span class="days">5 days</span><ul>
+        <li>Scheduler + compliance gate + pacer</li>
+        <li>Demo pack on the same core (modularity proof)</li>
+        <li>Canary release + one-command rollback</li>
+        <li>Simulations as a release gate; p50/p95 latency</li></ul></td>
+      <td><span class="days">2.5 days</span><ul>
+        <li>Post-call scanner + auto-pause on breach</li>
+        <li>QA report and cost per call from the ledger</li></ul></td>
+      <td class="exit">Pilot acceptance criteria AC1–AC10 pass</td>
+    </tr>
+    <tr>
+      <td class="wk"><b>W4</b><span>21 – 24 Dec</span><em>Go-live readiness</em></td>
+      <td><span class="days">4 days · 25 Dec off</span><ul>
+        <li>Prompt and flow tuning on real calls</li>
+        <li>Twilio / SIP connector for Client A's telephony</li>
+        <li>Monitoring, alerts, runbook for pause and rollback</li></ul></td>
+      <td><span class="days">2 days</span><ul>
+        <li>Client A testing support; review ledger and QA reports</li>
+        <li>Data fixes from test calls</li></ul></td>
+      <td class="exit">Client A signs off lines and call quality; ready to ramp live volume</td>
+    </tr>
+  </table>
+</section>
+
+<!-- PAGE 3 -->
+<section class="page">
+  <div class="header"><h2>Effort split, deferred scope and risks</h2><span class="num">03</span></div>
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">Effort by area · person-days</h3>
+      <table class="bars">
+        <tr><th>Area</th><th>Owner</th><th class="num">Days</th><th style="width:30%"></th></tr>
+        <tr><td>Pack loader, compiler, Client A + demo packs</td><td>Priyanshu</td><td class="num">4.5</td><td><div class="barwrap"><div class="bar o" style="width:100%"></div></div></td></tr>
+        <tr><td>Harness, infra, DNS, API keys</td><td>Priyanshu</td><td class="num">3.5</td><td><div class="barwrap"><div class="bar o" style="width:78%"></div></div></td></tr>
+        <tr><td>Decision tool, call state, fallback</td><td>Priyanshu</td><td class="num">3.5</td><td><div class="barwrap"><div class="bar o" style="width:78%"></div></div></td></tr>
+        <tr><td>Scheduler, pacer, canary, rollback</td><td>Priyanshu</td><td class="num">2.5</td><td><div class="barwrap"><div class="bar o" style="width:56%"></div></div></td></tr>
+        <tr><td>Knowledge ingest + retrieval</td><td>Vineet</td><td class="num">2.5</td><td><div class="barwrap"><div class="bar b" style="width:56%"></div></div></td></tr>
+        <tr><td>Tuning, latency, monitoring</td><td>Priyanshu</td><td class="num">2</td><td><div class="barwrap"><div class="bar o" style="width:44%"></div></div></td></tr>
+        <tr><td>Post-call pipeline (webhook, inbox, ledger)</td><td>Vineet</td><td class="num">2</td><td><div class="barwrap"><div class="bar b" style="width:44%"></div></div></td></tr>
+        <tr><td>Contracts + latency test</td><td>Priyanshu</td><td class="num">1.5</td><td><div class="barwrap"><div class="bar o" style="width:33%"></div></div></td></tr>
+        <tr><td>Telephony connector (Twilio / SIP)</td><td>Priyanshu</td><td class="num">1.5</td><td><div class="barwrap"><div class="bar o" style="width:33%"></div></div></td></tr>
+        <tr><td>Requirements intake + schema</td><td>Vineet</td><td class="num">1.5</td><td><div class="barwrap"><div class="bar b" style="width:33%"></div></div></td></tr>
+        <tr><td>Leads + compliance data</td><td>Vineet</td><td class="num">1.5</td><td><div class="barwrap"><div class="bar b" style="width:33%"></div></div></td></tr>
+        <tr><td>Scanner, auto-pause, QA reports</td><td>Vineet</td><td class="num">1.5</td><td><div class="barwrap"><div class="bar b" style="width:33%"></div></div></td></tr>
+        <tr><td>Client A testing support</td><td>Vineet</td><td class="num">0.5</td><td><div class="barwrap"><div class="bar b" style="width:11%"></div></div></td></tr>
+        <tr class="total"><td>Total</td><td>Priyanshu 19 · Vineet 9.5</td><td class="num">28.5</td><td></td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Deferred to a later phase</h3>
+      <ul class="plain">
+        <li><b>Amazon Connect connector</b>: high cost and complexity; add only if a client requires it</li>
+        <li>Client-owned ElevenLabs workspace mode</li>
+        <li>Second availability zone and row-level security hardening</li>
+        <li>Dashboards and mid-call transcript scan</li>
+        <li>Optional dialer connector</li>
+      </ul>
+      <h3>Risks and dependencies</h3>
+      <ul class="plain">
+        <li><b>Client A requirements late</b> (due 2 Dec): every week after W1 slips with them</li>
+        <li><b>Access lead times</b>: ElevenLabs Enterprise, numbers and keys requested on day 1</li>
+        <li><b>Tight capacity</b> (~1.5 engineers): if behind, the demo pack and canary move after W4 first</li>
+        <li><b>Holiday week</b>: W4 is 4 days; live volume ramp likely starts in January</li>
+      </ul>
+      <p class="note">Day counts are planning estimates, to be confirmed once Client A requirements arrive.</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Orchestrator Checklist</title>
+<style>
+:root {
+  --bg: #F3F1EB; --card: #FBFAF6; --ink: #161B26; --muted: #5A6272; --line: #DDD6C6;
+  --accent: #E8742A; --accent-bg: #FCE4D2; --el: #3B6FD8; --el-bg: #DCE5F8;
+  --ok: #2F7D4F; --ok-bg: #DDF0E3; --tag: #E8E4D9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161F; --card: #1B212D; --ink: #E9ECF2; --muted: #9AA3B5; --line: #2E3647;
+    --accent: #F59E5B; --accent-bg: #3A2617; --el: #8DB0F5; --el-bg: #1D2A45;
+    --ok: #6CCB92; --ok-bg: #1A3326; --tag: #262D3B;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161F; --card: #1B212D; --ink: #E9ECF2; --muted: #9AA3B5; --line: #2E3647;
+  --accent: #F59E5B; --accent-bg: #3A2617; --el: #8DB0F5; --el-bg: #1D2A45;
+  --ok: #6CCB92; --ok-bg: #1A3326; --tag: #262D3B;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 32px 16px 80px; }
+header h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.01em; }
+header p { margin: 0; color: var(--muted); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 0 12px; border-bottom: 1px solid var(--line); margin: 20px 0 8px; }
+.progress { height: 8px; background: var(--tag); border-radius: 99px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+.stats { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+select, button, label.tog { font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+label.tog { display: inline-flex; gap: 6px; align-items: center; }
+button:hover, select:hover { border-color: var(--accent); }
+details[data-sec] { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 16px 0; overflow: hidden; }
+summary { list-style: none; } summary::-webkit-details-marker { display: none; }
+.sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 16px; cursor: pointer; user-select: none; }
+.sec-head h2 { margin: 0; font-size: 17px; }
+.sec-head .sub { color: var(--muted); font-size: 13px; }
+.sec-head .count { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.sec-head .count.full { color: var(--ok); font-weight: 600; }
+details[open] .sec-head { border-bottom: 1px solid var(--line); }
+ul { list-style: none; margin: 0; padding: 4px 0; }
+li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 16px; }
+li + li { border-top: 1px dashed var(--line); }
+li input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--accent); flex: none; cursor: pointer; }
+li label { flex: 1; cursor: pointer; }
+li.done label .t { color: var(--muted); text-decoration: line-through; }
+.meta { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-left: 6px; vertical-align: 1px; }
+.ref { font: 11px/1.6 ui-monospace, Menlo, monospace; color: var(--muted); }
+.tag { font-size: 11px; line-height: 1.6; padding: 0 7px; border-radius: 99px; background: var(--tag); color: var(--muted); white-space: nowrap; }
+.tag.A { background: var(--accent-bg); color: var(--accent); }
+.tag.B { background: var(--el-bg); color: var(--el); }
+.tag.Human { background: var(--ok-bg); color: var(--ok); }
+.hidden { display: none !important; }
+footer { color: var(--muted); font-size: 13px; margin-top: 24px; }
+@media (max-width: 560px) { .sec-head { flex-direction: column; gap: 2px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Voice Orchestrator — Build Checklist</h1>
+    <p>Every requirement in <code>PRD.md</code> as a task. IDs (FR-, NFR-, AC-) point back to the PRD. Ticks are saved in this browser only.</p>
+  </header>
+
+  <div class="bar">
+    <div class="progress"><div id="pbar"></div></div>
+    <div class="stats"><span id="ptext">0 of 0 done</span><span id="pfilter"></span></div>
+    <div class="controls">
+      <select id="owner" aria-label="Filter by owner">
+        <option value="">All owners</option>
+      </select>
+      <label class="tog"><input type="checkbox" id="hideDone"> Hide done</label>
+      <button id="expand">Expand all</button>
+      <button id="collapse">Collapse all</button>
+      <button id="copy">Copy open items as Markdown</button>
+      <button id="reset">Reset ticks</button>
+      <button id="theme" aria-label="Toggle theme">Theme</button>
+    </div>
+  </div>
+
+  <main id="list"></main>
+  <footer>Owners: <b>A</b> = real-time path · <b>B</b> = control &amp; async path · <b>Both</b> · <b>Human</b> = approval only a person gives · <b>Client</b> · <b>ElevenLabs</b>.</footer>
+</div>
+
+<script>
+const DATA = [
+  { id: "access", title: "0 · Accounts and access", sub: "Request all on day 1", items: [
+    ["ElevenLabs staging workspace + service-account API key", "§9", "Human"],
+    ["ElevenLabs Enterprise production workspace (after pilot)", "§9", "Human"],
+    ["ElevenLabs test phone number in the callers' region", "FR-8.3", "Human"],
+    ["Groq API key; note rate limits and regions", "FR-4", "Human"],
+    ["Embedding model API key", "FR-6.1", "Human"],
+    ["Cloud host with public HTTPS in the callers' region (tunnel OK for spike)", "NFR-3", "B"],
+    ["Managed Postgres + pgvector and Redis in the same region", "§9", "B"],
+    ["Allowlist of internal test phone numbers", "FR-7.5", "Human"],
+    ["Private GitHub repo + Actions", "§11", "B"],
+    ["Secret store set up; no keys in repo", "NFR-5", "B"],
+    ["Send open questions to ElevenLabs", "§14", "Human"]
+  ]},
+  { id: "harness", title: "1 · Repo and Claude Code harness (M0, L0 pair mode)", sub: "Day 1", items: [
+    ["git init, repo layout from PRD §11.1, docs moved to docs/", "§11.1", "B"],
+    ["pyproject.toml with uv; ruff, mypy, pytest configured", "§9", "B"],
+    ["docker-compose: Postgres+pgvector, Redis; Makefile (dev, test, lint)", "§9", "B"],
+    ["CLAUDE.md: product rules, architecture rules, commands, definition of done, protected paths", "§11.2", "Human"],
+    ["ADR-001…015 from the decisions log", "§15", "Both"],
+    [".claude/settings.json: permissions; unrelated global plugins disabled", "§11.2", "B"],
+    ["settings.local.json gitignored", "§11.1", "B"],
+    ["Hook: block edits to protected paths without approval", "§11.3", "B"],
+    ["Hook: block reading .env / secrets", "§11.3", "B"],
+    ["Hook: block outbound calls to non-allowlisted numbers", "§11.3", "B"],
+    ["Hook: block push to main, force push, reset --hard", "§11.3", "B"],
+    ["Hook: PostToolUse ruff + touched-module tests", "§11.3", "B"],
+    ["Hook: Stop gate runs full suite + mypy", "§11.3", "B"],
+    [".mcp.json: GitHub, local Postgres (read-only), Serena", "§11.4", "B"],
+    ["ElevenLabs CLI installed, pointed at staging only", "§11.4", "A"],
+    ["CI workflow: lint, types, tests on every PR", "§11.7", "B"],
+    ["Latency spike: throwaway EL agent → stub tool → real call timed", "§12", "A"]
+  ]},
+  { id: "contracts", title: "2 · Contracts (human gate)", sub: "Day 2 — frozen before parallel work", items: [
+    ["Pack model (all 10 sections)", "FR-1.1", "Both"],
+    ["DecisionRequest / DecisionResponse", "FR-1.1", "Both"],
+    ["TelephonyConnector interface + capabilities", "FR-8.1", "Both"],
+    ["DialerConnector, CrmConnector, KnowledgeSource interfaces", "FR-1.1", "Both"],
+    ["Fake ElevenLabs webhook fixtures (tool call, initiation, post-call)", "§11.7", "Both"],
+    ["Contracts reviewed and frozen", "FR-1.2", "Human"]
+  ]},
+  { id: "core", title: "3 · Core platform (M1)", sub: "Days 3–9", items: [
+    ["Pack loader + schema validation with clear errors", "FR-2.3", "B"],
+    ["Pack versioning; published versions immutable", "FR-2.4", "B"],
+    ["Voice settings per pack: voice, fast TTS default, turn timeout, eagerness", "FR-2.5", "A"],
+    ["Compiler rules: 1–2 sentence replies, prompt size budget, low temperature", "FR-2.6", "A"],
+    ["Compiler: pack → EL agent (prompt, first message, voice, pinned model, tool, Say Literal, evals, data collection)", "FR-3.2", "A"],
+    ["Compiler idempotent; one EL agent version per pack version", "FR-3.3", "A"],
+    ["Compiler golden tests", "FR-3.4", "A"],
+    ["decide_next_step endpoint, per-tenant auth", "FR-4.1", "A"],
+    ["Groq state + intent, 800 ms deadline, fallback", "FR-4.3", "A"],
+    ["Prompt fallback rule on tool failure", "FR-4.6", "A"],
+    ["Filler phrase per pack", "FR-4.7", "A"],
+    ["Decision log with latency", "FR-4.8", "A"],
+    ["Redis call state + Postgres write-through", "FR-5", "A"],
+    ["Knowledge ingest: PDF/DOCX/MD → chunks → pgvector", "FR-6.1", "B"],
+    ["Namespace per tenant + pack, RLS", "FR-6.2", "B"],
+    ["Retrieval only in Q&A/objection, score threshold → handoff line", "FR-6.4", "A"],
+    ["CSV lead import", "FR-7.1", "B"],
+    ["Compliance gate: hours, DNC, consent, attempt cap", "FR-7.2", "B"],
+    ["Pacer: fixed calls-per-minute cap", "FR-7.3", "B"],
+    ["Version pin per call, sticky by lead hash", "FR-7.4", "B"],
+    ["Initiation webhook returns dynamic variables", "FR-9", "A"],
+    ["Handoff target + summary from call state", "FR-10", "A"],
+    ["Post-call webhook with signature check", "FR-12.1", "B"],
+    ["Inbox: exactly-once per conversation_id", "FR-12.2", "B"],
+    ["Ledger: transcript, evals, data collection, decisions, timings", "FR-12.3", "B"],
+    ["Scanner rules: forbidden phrases, missing disclosure, off-script claims", "FR-13.1", "B"],
+    ["Auto-pause pack version on breach", "FR-13.3", "B"],
+    ["Release records: tenant, pack, version, EL agent version, weight, state", "FR-14.1", "B"],
+    ["Manual promote + one-command rollback", "FR-14.5", "B"],
+    ["Simulations gate before any canary", "FR-14.6", "A"],
+    ["Tenant config: workspace mode, connectors, secret refs", "FR-15.1", "B"],
+    ["tenant_id on every row; RLS policies", "FR-15.2", "B"],
+    ["Trace ID per call; latency + cost metrics", "NFR-6", "Both"]
+  ]},
+  { id: "telephony", title: "4 · Telephony connectors", sub: "EL numbers in pilot; others M2", items: [
+    ["ElevenLabs numbers connector (pilot default)", "FR-8.3", "A"],
+    ["Connector contract test suite", "§11.7", "A"],
+    ["Twilio native: outbound via EL API, warm transfer with summary", "FR-8.4", "A"],
+    ["Amazon Connect: StartOutboundVoiceContact, contact_id mapping", "FR-8.5", "A"],
+    ["Amazon Connect: handoff_summary via UpdateContactAttributes + whisper flow", "FR-8.5", "A"],
+    ["Amazon Connect: cross-account IAM role", "FR-8.5", "B"],
+    ["Amazon Connect as dialer (free agents)", "FR-11.2", "B"],
+    ["SIP trunk: cold REFER, context in SIP headers", "FR-8.6", "A"],
+    ["Dialer connector: free_agents, create_lead, disposition", "FR-11.1", "B"]
+  ]},
+  { id: "clientA", title: "5 · Client A intake", sub: "Collected by Fruition, signed off by client", items: [
+    ["Sign-off contact named", "§10", "Client"],
+    ["Persona brief", "§10", "Client"],
+    ["Call objective, qualifying questions, transfer/end rules", "§10", "Client"],
+    ["Knowledge documents", "§10", "Client"],
+    ["Voice chosen from shortlist", "§10", "Client"],
+    ["Approved fixed lines signed off", "§10", "Client"],
+    ["Forbidden claims and topics", "§10", "Client"],
+    ["Outcomes + good-call criteria", "§10", "Client"],
+    ["Sample leads CSV (test numbers only)", "§10", "Client"],
+    ["Transfer target", "§10", "Client"],
+    ["Client A pack built; lines.yaml approved", "FR-2", "Human"],
+    ["Demo pack built (proves modularity)", "AC8", "B"]
+  ]},
+  { id: "accept", title: "6 · Pilot acceptance", sub: "Day 10 demo", items: [
+    ["Pack compiles with no console edits", "AC1", "A"],
+    ["Call opens with first message + disclosure", "AC2", "A"],
+    ["Tool steers qualify → question → objection → transfer/close", "AC3", "A"],
+    ["KB answer; low score → handoff line", "AC4", "A"],
+    ["Decision service down → fallback line, call ends", "AC5", "A"],
+    ["Transcript, evals, decisions in ledger", "AC6", "B"],
+    ["Planted breach caught → version paused", "AC7", "B"],
+    ["Demo pack runs with zero core changes", "AC8", "B"],
+    ["1.1 canary beside 1.0, then rollback", "AC9", "B"],
+    ["p50 / p95 turn latency measured on real calls", "AC10", "A"]
+  ]},
+  { id: "factory", title: "7 · Software factory scale-up", sub: "L1 after M1, L2 later", items: [
+    ["Skill: new-pack", "§11.5", "Both"],
+    ["Skill: new-connector", "§11.5", "Both"],
+    ["Skill: compile-agent", "§11.5", "A"],
+    ["Skill: run-el-tests", "§11.5", "A"],
+    ["Skill: onboard-client", "§11.5", "B"],
+    ["Skill: latency-report", "§11.5", "A"],
+    ["Subagent: compliance-reviewer (read-only)", "§11.6", "Both"],
+    ["Subagent: connector-builder", "§11.6", "Both"],
+    ["Subagent: test-writer", "§11.6", "Both"],
+    ["Subagent: reviewer (read-only, separate from author)", "§11.6", "Both"],
+    ["Specs in docs/specs linked to GitHub Issues", "§11.2", "Both"],
+    ["Task graph defined per milestone (contracts gate first)", "§11.9", "Both"],
+    ["L1: worktree fan-out workflow, gates per branch, human merges", "§11.10", "Human"],
+    ["L2: issue → claude -p in CI → PR", "§11.10", "Human"],
+    ["Cost tracking for agent runs", "§11.10", "Both"]
+  ]},
+  { id: "open", title: "8 · Open questions", sub: "Close before they block", items: [
+    ["Decide callers' region", "§14", "Human"],
+    ["Twilio or Amazon Connect, per client", "§14", "Human"],
+    ["pgvector vs ElevenLabs knowledge base", "§14", "Both"],
+    ["Pick background worker library", "§14", "Both"],
+    ["EL: webhook tool timeout per tool?", "§14", "ElevenLabs"],
+    ["EL: mid-call transcript streaming?", "§14", "ElevenLabs"],
+    ["EL: billing after transfer?", "§14", "ElevenLabs"],
+    ["EL: concurrency and burst terms", "§14", "ElevenLabs"],
+    ["EL: partner console for many workspaces", "§14", "ElevenLabs"],
+    ["EL: Amazon Connect access; two agent versions on one flow", "§14", "ElevenLabs"],
+    ["Client A: callers' timezone and hours", "§14", "Client"],
+    ["Client A: who answers transfers during tests", "§14", "Client"]
+  ]}
+];
+
+const KEY = "voice-orch-checklist-v1";
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { state = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+const list = document.getElementById("list");
+const owners = new Set();
+
+DATA.forEach(sec => {
+  const d = document.createElement("details");
+  d.open = true; d.dataset.sec = sec.id;
+  const s = document.createElement("summary");
+  s.innerHTML = `<div class="sec-head"><div><h2>${sec.title}</h2><div class="sub">${sec.sub}</div></div><span class="count"></span></div>`;
+  d.appendChild(s);
+  const ul = document.createElement("ul");
+  sec.items.forEach(([text, ref, owner], i) => {
+    owners.add(owner);
+    const id = `${sec.id}-${i}`;
+    const li = document.createElement("li");
+    li.dataset.owner = owner; li.dataset.id = id;
+    li.innerHTML = `<input type="checkbox" id="${id}"><label for="${id}"><span class="t"></span><span class="meta"><span class="ref"></span><span class="tag ${owner}"></span></span></label>`;
+    li.querySelector(".t").textContent = text;
+    li.querySelector(".ref").textContent = ref;
+    li.querySelector(".tag").textContent = owner;
+    const cb = li.querySelector("input");
+    cb.checked = !!state[id];
+    cb.addEventListener("change", () => { state[id] = cb.checked; if (!cb.checked) delete state[id]; save(); render(); });
+    ul.appendChild(li);
+  });
+  d.appendChild(ul);
+  list.appendChild(d);
+});
+
+const sel = document.getElementById("owner");
+[...owners].sort().forEach(o => { const opt = document.createElement("option"); opt.value = o; opt.textContent = o; sel.appendChild(opt); });
+
+function render() {
+  const f = sel.value, hide = document.getElementById("hideDone").checked;
+  let total = 0, done = 0;
+  document.querySelectorAll("details[data-sec]").forEach(d => {
+    let st = 0, sd = 0, visible = 0;
+    d.querySelectorAll("li").forEach(li => {
+      const isDone = !!state[li.dataset.id];
+      li.classList.toggle("done", isDone);
+      const match = !f || li.dataset.owner === f;
+      if (match) { st++; if (isDone) sd++; }
+      const show = match && !(hide && isDone);
+      li.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    total += st; done += sd;
+    const c = d.querySelector(".count");
+    c.textContent = `${sd} / ${st}`;
+    c.classList.toggle("full", st > 0 && sd === st);
+    d.classList.toggle("hidden", visible === 0);
+  });
+  const pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById("pbar").style.width = pct + "%";
+  document.getElementById("ptext").textContent = `${done} of ${total} done · ${pct}%`;
+  document.getElementById("pfilter").textContent = f ? `Showing: ${f}` : "";
+}
+
+sel.addEventListener("change", render);
+document.getElementById("hideDone").addEventListener("change", render);
+document.getElementById("expand").onclick = () => document.querySelectorAll("details").forEach(d => d.open = true);
+document.getElementById("collapse").onclick = () => document.querySelectorAll("details").forEach(d => d.open = false);
+document.getElementById("reset").onclick = () => { state = {}; save(); document.querySelectorAll("li input").forEach(c => c.checked = false); render(); };
+document.getElementById("copy").onclick = async () => {
+  const f = sel.value; let md = "";
+  DATA.forEach(sec => {
+    const open = sec.items.map((it, i) => ({ it, id: `${sec.id}-${i}` })).filter(x => !state[x.id] && (!f || x.it[2] === f));
+    if (!open.length) return;
+    md += `## ${sec.title}\n` + open.map(x => `- [ ] ${x.it[0]} (${x.it[1]}, ${x.it[2]})`).join("\n") + "\n\n";
+  });
+  const btn = document.getElementById("copy");
+  try { await navigator.clipboard.writeText(md); btn.textContent = "Copied"; }
+  catch (e) { const t = document.createElement("textarea"); t.value = md; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); btn.textContent = "Copied"; } catch (e2) { btn.textContent = "Copy failed"; } t.remove(); }
+  setTimeout(() => btn.textContent = "Copy open items as Markdown", 1500);
+};
+document.getElementById("theme").onclick = () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark";
+};
+render();
+</script>
+</body>
+</html>
