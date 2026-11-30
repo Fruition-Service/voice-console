@@ -45,6 +45,7 @@ async def import_leads(
             filename=file.filename or "upload",
             data=data,
             pack_id=pack_id,
+            redis=request.app.state.redis,
         )
     except TenantNotFoundError as exc:
         raise HTTPException(404, f"unknown tenant {exc}") from exc

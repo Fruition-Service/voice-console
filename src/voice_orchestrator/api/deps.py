@@ -5,14 +5,20 @@ Two ways in: a console session cookie (users, docs/specs/console-ui.md) or the X
 """
 
 import hmac
+import json
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, Request
+from fastapi.responses import StreamingResponse
 
 from voice_orchestrator.auth import read_session_token
+from voice_orchestrator.decision.store import CallStore
 from voice_orchestrator.settings import Settings, session_secret
 from voice_orchestrator.users import User, get_user
+
+SSE_BLOCK_MS = 10_000
 
 SESSION_COOKIE = "fo_session"
 
@@ -60,3 +66,29 @@ async def require_tenant_access(
     if not user.can_access(tenant_id):
         raise HTTPException(403, "no access to this tenant")
     return Principal(user=user, is_admin=user.role == "admin")
+
+
+def sse_stream_response(
+    request: Request,
+    store: CallStore,
+    key: str,
+    event_name: str,
+    last_event_id: str | None,
+) -> StreamingResponse:
+    async def stream() -> AsyncIterator[str]:
+        after = last_event_id or "0"
+        yield "retry: 2000\n\n"
+        while not await request.is_disconnected():
+            items = await store.read_stream(key, after, SSE_BLOCK_MS)
+            if not items:
+                yield ": ping\n\n"
+                continue
+            for entry_id, record in items:
+                after = entry_id
+                yield f"id: {entry_id}\nevent: {event_name}\ndata: {json.dumps(record)}\n\n"
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
