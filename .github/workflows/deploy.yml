@@ -1,0 +1,134 @@
+name: deploy
+
+on:
+  push:
+    branches:
+      - develop
+      - "deploy-*"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target GitHub Environment & EC2 Environment tag (e.g. staging, deploy-tvh)"
+        required: true
+        default: "staging"
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment || (github.ref_name == 'develop' && 'staging' || github.ref_name) }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || (github.ref_name == 'develop' && 'staging' || github.ref_name) }}
+    env:
+      DEPLOY_ENV: ${{ inputs.environment || (github.ref_name == 'develop' && 'staging' || github.ref_name) }}
+      TARGET_SHA: ${{ github.sha }}
+      REPO_SSH_URL: git@github.com:${{ github.repository }}.git
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+
+      - name: Find target EC2 instance
+        id: target
+        run: |
+          INSTANCE_ID=$(aws ec2 describe-instances \
+            --filters \
+              "Name=tag:App,Values=voice-orchestrator" \
+              "Name=tag:Environment,Values=${DEPLOY_ENV}" \
+              "Name=instance-state-name,Values=running" \
+            --query "Reservations[0].Instances[0].InstanceId" \
+            --output text)
+          if [ -z "$INSTANCE_ID" ] || [ "$INSTANCE_ID" = "None" ]; then
+            echo "::error::No running EC2 instance found with App=voice-orchestrator, Environment=${DEPLOY_ENV}"
+            exit 1
+          fi
+          echo "instance_id=${INSTANCE_ID}" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy via AWS SSM
+        id: ssm
+        run: |
+          read -r -d '' SCRIPT <<'EOF' || true
+          set -euo pipefail
+          APP_DIR="/opt/voice-orchestrator"
+          export GIT_SSH_COMMAND="ssh -i /root/.ssh/id_ed25519_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+
+          if [ ! -d "${APP_DIR}/.git" ]; then
+            mkdir -p "${APP_DIR}"
+            git clone "__REPO_SSH_URL__" "${APP_DIR}"
+          fi
+
+          cd "${APP_DIR}"
+          if [ ! -f .env ]; then
+            echo "ERROR: ${APP_DIR}/.env is missing on the EC2 host. Create it before deploying." >&2
+            exit 1
+          fi
+
+          git fetch --prune origin
+          git checkout --force "__TARGET_SHA__"
+
+          docker compose --env-file .env -f docker-compose.prod.yml up -d --build --remove-orphans
+
+          # Wait for postgres/redis and run migrations inside the api container
+          for i in $(seq 1 30); do
+            if docker compose --env-file .env -f docker-compose.prod.yml exec -T api alembic upgrade head; then
+              break
+            fi
+            if [ "$i" -eq 30 ]; then
+              echo "ERROR: alembic upgrade head failed after 30 attempts" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+
+          # Verify /ready inside the api container
+          for i in $(seq 1 30); do
+            if docker compose --env-file .env -f docker-compose.prod.yml exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3).read().decode())"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "ERROR: api /ready check did not pass" >&2
+          exit 1
+          EOF
+
+          SCRIPT="${SCRIPT//__REPO_SSH_URL__/${REPO_SSH_URL}}"
+          SCRIPT="${SCRIPT//__TARGET_SHA__/${TARGET_SHA}}"
+
+          PARAMS=$(python3 -c 'import json,sys; print(json.dumps({"commands": sys.stdin.read().splitlines()}))' <<<"$SCRIPT")
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "${{ steps.target.outputs.instance_id }}" \
+            --document-name "AWS-RunShellScript" \
+            --comment "Deploy ${DEPLOY_ENV} @ ${TARGET_SHA}" \
+            --timeout-seconds 900 \
+            --parameters "$PARAMS" \
+            --query "Command.CommandId" \
+            --output text)
+          echo "command_id=${CMD_ID}" >> "$GITHUB_OUTPUT"
+          echo "Dispatched SSM command: ${CMD_ID}"
+
+      - name: Wait for SSM deployment result
+        run: |
+          CMD_ID="${{ steps.ssm.outputs.command_id }}"
+          INSTANCE_ID="${{ steps.target.outputs.instance_id }}"
+          aws ssm wait command-executed --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" || true
+          STATUS=$(aws ssm get-command-invocation \
+            --command-id "$CMD_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --query "Status" \
+            --output text)
+          echo "=== STDOUT ==="
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --query "StandardOutputContent" --output text
+          echo "=== STDERR ==="
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --query "StandardErrorContent" --output text
+          if [ "$STATUS" != "Success" ]; then
+            echo "::error::SSM deployment failed with status: ${STATUS}"
+            exit 1
+          fi
