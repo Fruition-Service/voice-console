@@ -163,8 +163,13 @@ async def qualification_events(
     request: Request,
     _: Annotated[Principal, Depends(require_tenant_access)],
     last_event_id: Annotated[str | None, Header()] = None,
+    after: Annotated[str | None, Query()] = None,
 ) -> StreamingResponse:
     service: DecisionService = request.app.state.decisions
     return sse_stream_response(
-        request, service.store, qual_stream_key(tenant_id), "qualification", last_event_id
+        request,
+        service.store,
+        qual_stream_key(tenant_id),
+        "qualification",
+        last_event_id or after,
     )

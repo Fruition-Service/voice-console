@@ -250,3 +250,39 @@ async def test_flow_builder_overrides_live_calls_and_rescreens(app: FastAPI) -> 
         rst = await c.post("/tenants/client-a/qualification/flows/client-a-qualifier/reset")
         assert rst.status_code == 200
         assert rst.json()["source"] == "yaml"
+
+
+async def test_seed_50_lead_pool_and_qualify_selected(app: FastAPI) -> None:
+    async with client(app, ADMIN) as c:
+        seed = await c.post(
+            "/tenants/client-a/qualification/actions",
+            json={"pack_id": "client-a-qualifier", "action": "seed_pool", "payload": {}},
+        )
+        assert seed.status_code == 200
+
+    await _drain_worker(app.state.settings)
+
+    async with client(app, ADMIN) as c:
+        leads_res = (await c.get("/tenants/client-a/leads?limit=500")).json()
+        assert len(leads_res["leads"]) == 50
+
+        # Qualify only 3 selected leads from the pool
+        sel = await c.post(
+            "/tenants/client-a/qualification/actions",
+            json={
+                "pack_id": "client-a-qualifier",
+                "action": "qualify_pool",
+                "payload": {"lead_ids": ["TVH-001", "TVH-007", "TVH-012"]},
+            },
+        )
+        assert sel.status_code == 200
+
+    await _drain_worker(app.state.settings)
+
+    async with client(app, ADMIN) as c:
+        runs = (await c.get("/tenants/client-a/qualification/actions")).json()
+    pool_run = next(r for r in runs if r["action"] == "qualify_pool")
+    assert pool_run["status"] == "done"
+    assert pool_run["result"]["screened"] == 3
+    assert pool_run["result"]["ready"] == 1
+    assert pool_run["result"]["rejected"] == 2

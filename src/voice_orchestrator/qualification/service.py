@@ -43,6 +43,8 @@ FLOW_CACHE_TTL_SECS = 24 * 3600
 ActionKind = Literal[
     "step_answer",
     "re_screen_batch",
+    "qualify_pool",
+    "seed_pool",
     "mark_dnc",
     "book_callback",
     "qualify_transfer",
@@ -606,14 +608,22 @@ async def _run_action(
             "state": decision.state.model_dump(mode="json"),
         }
 
-    if action == "re_screen_batch":
+    if action in ("re_screen_batch", "qualify_pool"):
+        raw_ids = payload.get("lead_ids")
+        target_ids = [str(x) for x in raw_ids] if isinstance(raw_ids, list) and raw_ids else None
+        if action == "qualify_pool" and target_ids is None and not lead_id:
+            raise ValueError("select at least one lead to qualify")
         async with tenant_tx(engine, tenant_id) as conn:
             dnc = set((await conn.execute(select(tables.dnc_numbers.c.phone_e164))).scalars())
-            query = select(tables.leads).where(
-                tables.leads.c.status.in_([LeadStatus.READY.value, LeadStatus.REJECTED.value])
-            )
-            if lead_id:
+            query = select(tables.leads)
+            if target_ids is not None:
+                query = query.where(tables.leads.c.external_id.in_(target_ids))
+            elif lead_id:
                 query = query.where(tables.leads.c.external_id == lead_id)
+            else:
+                query = query.where(
+                    tables.leads.c.status.in_([LeadStatus.READY.value, LeadStatus.REJECTED.value])
+                )
             lead_rows = [dict(r._mapping) for r in await conn.execute(query)]
             existing = {
                 phone: ext
@@ -637,11 +647,14 @@ async def _run_action(
             )
             ready_n = 0
             rejected_n = 0
+            by_reason: dict[str, int] = {}
             for db_row, scr in zip(lead_rows, screened, strict=False):
                 if scr.check.status is LeadStatus.READY:
                     ready_n += 1
                 else:
                     rejected_n += 1
+                    for code in scr.check.reason_codes:
+                        by_reason[code] = by_reason.get(code, 0) + 1
                 await conn.execute(
                     update(tables.leads)
                     .where(tables.leads.c.id == db_row["id"])
@@ -651,25 +664,58 @@ async def _run_action(
                         updated_at=func.now(),
                     )
                 )
-        return {"screened": len(screened), "ready": ready_n, "rejected": rejected_n}
+        return {
+            "screened": len(screened),
+            "ready": ready_n,
+            "rejected": rejected_n,
+            "rejected_by_reason": by_reason,
+        }
+
+    if action == "seed_pool":
+        from voice_orchestrator.connectors.lead_import import import_lead_file
+
+        sample_path = tenants_dir / tenant_id / "samples" / "leads-50.csv"
+        if not sample_path.is_file():
+            raise ValueError(f"sample pool not found for tenant {tenant_id!r}")
+        report = await import_lead_file(
+            engine,
+            tenants_dir=tenants_dir,
+            packs_dir=packs_dir,
+            tenant_id=tenant_id,
+            filename=sample_path.name,
+            data=sample_path.read_bytes(),
+            pack_id=pack_id,
+            redis=redis,
+        )
+        return report.model_dump(mode="json")
+
+    if action == "reset_ready":
+        raw_ids = payload.get("lead_ids")
+        target_ids = (
+            [str(x) for x in raw_ids]
+            if isinstance(raw_ids, list) and raw_ids
+            else ([lead_id] if lead_id else [])
+        )
+        if not target_ids:
+            raise ValueError("lead_id or lead_ids is required for reset_ready")
+        for tid in target_ids:
+            cid = str(payload.get("conversation_id") or workbench_conversation_id(tenant_id, tid))
+            await redis.delete(f"call:{tenant_id}:{cid}")
+        async with tenant_tx(engine, tenant_id) as conn:
+            await conn.execute(
+                update(tables.leads)
+                .where(
+                    tables.leads.c.external_id.in_(target_ids)
+                    & (tables.leads.c.status != LeadStatus.REJECTED.value)
+                )
+                .values(status=LeadStatus.READY.value, updated_at=func.now())
+            )
+        return {"reset": len(target_ids), "lead_ids": target_ids, "status": "ready"}
 
     if not lead_id:
         raise ValueError(f"lead_id is required for action {action!r}")
 
     conv_id = str(payload.get("conversation_id") or workbench_conversation_id(tenant_id, lead_id))
-
-    if action == "reset_ready":
-        await redis.delete(f"call:{tenant_id}:{conv_id}")
-        async with tenant_tx(engine, tenant_id) as conn:
-            await conn.execute(
-                update(tables.leads)
-                .where(
-                    (tables.leads.c.external_id == lead_id)
-                    & (tables.leads.c.status != LeadStatus.REJECTED.value)
-                )
-                .values(status=LeadStatus.READY.value, updated_at=func.now())
-            )
-        return {"lead_id": lead_id, "conversation_id": conv_id, "status": "ready"}
 
     async with tenant_tx(engine, tenant_id) as conn:
         lead_row = (
