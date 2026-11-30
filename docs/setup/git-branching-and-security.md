@@ -77,15 +77,17 @@ Before starting work, classify every change:
 
 ---
 
-## 5. First-Time Setup Guide (`Fruition-Service` GitHub + Rulesets)
+## 5. First-Time Setup Guide (`priyanshu916/voice-console` + Rulesets)
 
-Your local Git and SSH (`~/.ssh/config` + `~/.gitconfig-fruition`) are already configured so any remote under `Fruition-Service/` uses SSH host `github-fruition` (`~/.ssh/id_ed25519_fruition`, GitHub user `priyanshu916`) and commits with `priyanshu@fruitionservices.io`.
+Your local SSH config (`~/.ssh/config`) maps `Host github-fruition` to `~/.ssh/id_ed25519_fruition` (GitHub user **`priyanshu916`**), and `~/.gitconfig-fruition` sets commit author to `priyanshu@fruitionservices.io` for repos under `~/Documents/fruition-projects/`.
 
-### Step 1: Create the Empty Private Repo on GitHub
-1. Sign into GitHub as **`priyanshu916`** and open the **`Fruition-Service`** organization.
-2. Create a new **Private** repository named `voice-orchestrator` (**do not** initialize with README, `.gitignore`, or license—the local repo already has the baseline commit).
+Because the global `insteadOf` rewrite in `~/.gitconfig` only targets `Fruition-Service/`, the `origin` remote for this repo uses the explicit SSH host alias:
 
-### Step 2: Bootstrap Remote Branches (One-Time Initial Push)
+```text
+git@github-fruition:priyanshu916/voice-console.git
+```
+
+### Step 1: Bootstrap Remote Branches (One-Time Initial Push)
 Run these commands **before** turning on the PR-only Ruleset so `main` and `develop` exist on GitHub first:
 
 ```bash
@@ -100,8 +102,8 @@ git push -u origin develop
 git push -u origin feature/git-governance
 ```
 
-### Step 3: Configure GitHub Rulesets (Securing the Branches)
-In GitHub → `Fruition-Service/voice-orchestrator` → **Settings** → **Rules** → **Rulesets** → **New branch ruleset**:
+### Step 2: Configure GitHub Rulesets (Securing the Branches)
+In GitHub → `priyanshu916/voice-console` → **Settings** → **Rules** → **Rulesets** → **New branch ruleset**:
 
 - **Ruleset Name**: `Protect Core & Client Deployments`
 - **Enforcement status**: `Active`
