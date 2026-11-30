@@ -97,15 +97,20 @@ def test_live_call_guard(tmp_path: Path, cmd: str, expected: str | None) -> None
     ("cmd", "expected"),
     [
         ("git push origin main", "deny"),
+        ("git push origin develop", "deny"),
+        ("git push origin deploy-tvh", "deny"),
+        ("git push origin --delete deploy-tvh", "deny"),
+        ("git branch -D deploy-tvh", "deny"),
+        ("git branch -D develop", "deny"),
         ("git push --force origin feat/x", "deny"),
         ("git push -f", "deny"),
         ("git reset --hard HEAD~1", "deny"),
         ("git clean -fd", "deny"),
         ("git checkout .", "deny"),
-        ("git push origin feat/x", None),
+        ("git push origin feature/pricing-v2", None),
         ("git status", None),
     ],
 )
 def test_git_guard(tmp_path: Path, cmd: str, expected: str | None) -> None:
-    # tmp_path is not a git repo, so the "bare push while on main" check sees no branch.
+    # tmp_path is not a git repo, so the "bare push while on protected branch" check sees no branch.
     assert decision("git_guard.py", bash(cmd), tmp_path) == expected
