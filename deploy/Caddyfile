@@ -1,0 +1,21 @@
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	# Direct route for ElevenLabs webhook tools and service probes (800 ms latency budget).
+	handle /tools/* {
+		reverse_proxy api:8000
+	}
+
+	handle /health {
+		reverse_proxy api:8000
+	}
+
+	handle /ready {
+		reverse_proxy api:8000
+	}
+
+	# Console UI + /api/* rewrites (handled by Next.js -> http://api:8000).
+	handle {
+		reverse_proxy web:3000
+	}
+}

@@ -77,14 +77,12 @@ Before starting work, classify every change:
 
 ---
 
-## 5. First-Time Setup Guide (`priyanshu916/voice-console` + Rulesets)
+## 5. First-Time Setup Guide (`Fruition-Service/voice-console` + Rulesets)
 
-Your local SSH config (`~/.ssh/config`) maps `Host github-fruition` to `~/.ssh/id_ed25519_fruition` (GitHub user **`priyanshu916`**), and `~/.gitconfig-fruition` sets commit author to `priyanshu@fruitionservices.io` for repos under `~/Documents/fruition-projects/`.
-
-Because the global `insteadOf` rewrite in `~/.gitconfig` only targets `Fruition-Service/`, the `origin` remote for this repo uses the explicit SSH host alias:
+Your local SSH config (`~/.ssh/config`) maps `Host github-fruition` to `~/.ssh/id_ed25519_fruition` (GitHub user **`priyanshu916`**), `~/.gitconfig-fruition` sets commit author to `priyanshu@fruitionservices.io` for repos under `~/Documents/fruition-projects/`, and `~/.gitconfig` automatically rewrites `Fruition-Service/` URLs to `git@github-fruition:Fruition-Service/`.
 
 ```text
-git@github-fruition:priyanshu916/voice-console.git
+git@github-fruition:Fruition-Service/voice-console.git
 ```
 
 ### Step 1: Bootstrap Remote Branches (One-Time Initial Push)
@@ -103,7 +101,7 @@ git push -u origin feature/git-governance
 ```
 
 ### Step 2: Configure GitHub Rulesets (Securing the Branches)
-In GitHub → `priyanshu916/voice-console` → **Settings** → **Rules** → **Rulesets** → **New branch ruleset**:
+In GitHub → `Fruition-Service/voice-console` → **Settings** → **Rules** → **Rulesets** → **New branch ruleset**:
 
 - **Ruleset Name**: `Protect Core & Client Deployments`
 - **Enforcement status**: `Active`
