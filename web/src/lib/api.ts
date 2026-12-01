@@ -176,3 +176,58 @@ export type TestCallSession = {
   pack_version: string;
   dynamic_variables: Record<string, string>;
 };
+
+export type ComputedRule = {
+  id: string;
+  kind: "percent_with_floor";
+  of_slot: string;
+  percent: number;
+  floor: number;
+};
+
+export type FlowConfigUpdate = {
+  name: string;
+  flow: FlowState[];
+  rules: Rule[];
+  lead_rules: Rule[];
+  computed: ComputedRule[];
+  is_active: boolean;
+};
+
+export type FlowConfigView = FlowConfigUpdate & {
+  tenant_id: string;
+  pack_id: string;
+  source: "db" | "yaml";
+  yaml_baseline: FlowConfigUpdate;
+  updated_by: string | null;
+  updated_at: string | null;
+};
+
+export type QualificationRun = {
+  run_id: string;
+  pack_id: string;
+  lead_id: string | null;
+  action: string;
+  status: "queued" | "running" | "done" | "failed";
+  payload: Record<string, unknown>;
+  result: Record<string, unknown>;
+  actor_email: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type QualificationEvent = {
+  run_id: string;
+  tenant_id: string;
+  pack_id: string;
+  lead_id: string | null;
+  action: string;
+  status: "queued" | "running" | "done" | "failed";
+  result: Record<string, unknown>;
+  at: string;
+};
+
+export type WorkbenchState = {
+  conversation_id: string;
+  state: CallState | null;
+};

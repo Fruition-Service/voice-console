@@ -15,6 +15,7 @@ from typing import Any
 
 import structlog
 import yaml
+from arq.connections import ArqRedis
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -35,8 +36,9 @@ from voice_orchestrator.decision.engine import (
     fallback_response,
     new_call_state,
 )
-from voice_orchestrator.decision.persist import persist_decision
+from voice_orchestrator.decision.persist import persist_decision, serialize_decision_payload
 from voice_orchestrator.decision.store import CallStore
+from voice_orchestrator.qualification.service import apply_flow_override
 from voice_orchestrator.settings import Settings
 from voice_orchestrator.tenants import PackNotFoundError, TenantConfig, load_tenant
 
@@ -117,10 +119,17 @@ class _FileCache:
 
 
 class DecisionService:
-    def __init__(self, settings: Settings, redis: Redis, engine: AsyncEngine) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        redis: Redis,
+        engine: AsyncEngine,
+        arq: ArqRedis | None = None,
+    ) -> None:
         self.settings = settings
         self.store = CallStore(redis)
         self.engine = engine
+        self.arq = arq
         self.files = _FileCache(Path(settings.packs_dir), Path(settings.tenants_dir))
 
     def load(self, tenant_id: str, pack_id: str) -> tuple[TenantConfig, Pack, RuleSet]:
@@ -130,6 +139,13 @@ class DecisionService:
         pack, rules = self.files.pack(pack_id)
         if pack.meta.tenant_id != tenant_id:
             raise DecisionRejectedError(f"pack {pack_id!r} belongs to {pack.meta.tenant_id!r}")
+        return tenant, pack, rules
+
+    async def load_async(self, tenant_id: str, pack_id: str) -> tuple[TenantConfig, Pack, RuleSet]:
+        tenant, pack, rules = self.load(tenant_id, pack_id)
+        pack, rules = await apply_flow_override(
+            self.engine, self.store.redis, tenant_id, pack, rules
+        )
         return tenant, pack, rules
 
     async def handle(self, req: DecisionRequest) -> DecisionResult:
@@ -144,7 +160,7 @@ class DecisionService:
         )
         try:
             async with asyncio.timeout(self.settings.decision_deadline_ms / 1000):
-                tenant, pack, rules = self.load(req.tenant_id, req.pack_id)
+                tenant, pack, rules = await self.load_async(req.tenant_id, req.pack_id)
                 if req.pack_version != pack.meta.version:
                     log_ctx.warning(
                         "pack_version_mismatch", agent=req.pack_version, server=pack.meta.version
@@ -232,14 +248,19 @@ class DecisionService:
         return state
 
     async def after_response(self, result: DecisionResult) -> None:
-        """Publish to the console stream and write through to Postgres. Never raises."""
+        """Publish to the console stream and enqueue Postgres write-through to arq. Never raises."""
         req = result.request
         try:
             await self.store.publish(req.tenant_id, req.conversation_id, result.record())
         except Exception as exc:
             log.warning("decision_publish_failed", error=type(exc).__name__)
         try:
-            await persist_decision(self.engine, result)
+            if self.arq is not None:
+                await self.arq.enqueue_job(
+                    "persist_decision_job", serialize_decision_payload(result)
+                )
+            else:
+                await persist_decision(self.engine, result)
         except Exception as exc:
             log.warning("decision_persist_failed", error=type(exc).__name__, detail=str(exc)[:200])
 

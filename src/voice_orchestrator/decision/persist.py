@@ -1,24 +1,45 @@
 """Write-through of a decision to Postgres: the call row, the decision row and lead effects.
 
-Runs after the response is sent, so it never adds to the caller's wait.
+Runs after the response is sent (via arq worker or direct fallback), so it never adds to the
+caller's wait. Inserts are idempotent so arq job retries are safe.
 """
 
 import uuid
-from typing import TYPE_CHECKING
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from voice_orchestrator import tables
+from voice_orchestrator.contracts import CallState, DecisionRequest, DecisionResponse
 from voice_orchestrator.db import tenant_tx
 
 if TYPE_CHECKING:
     from voice_orchestrator.decision.service import DecisionResult
 
 
-async def persist_decision(engine: AsyncEngine, result: "DecisionResult") -> None:
-    req, state, resp = result.request, result.state, result.response
+def serialize_decision_payload(result: "DecisionResult") -> dict[str, Any]:
+    return {
+        "request": result.request.model_dump(mode="json"),
+        "response": result.response.model_dump(mode="json"),
+        "state": None if result.state is None else result.state.model_dump(mode="json"),
+        "lead_effect": result.lead_effect,
+        "latency_ms": result.latency_ms,
+        "at": result.at.isoformat(),
+    }
+
+
+async def persist_decision_payload(engine: AsyncEngine, payload: dict[str, Any]) -> None:
+    req = DecisionRequest.model_validate(payload["request"])
+    resp = DecisionResponse.model_validate(payload["response"])
+    raw_state = payload.get("state")
+    state = None if raw_state is None else CallState.model_validate(raw_state)
+    lead_effect: str | None = payload.get("lead_effect")
+    latency_ms = int(payload["latency_ms"])
+    at = datetime.fromisoformat(str(payload["at"]))
+
     async with tenant_tx(engine, req.tenant_id) as conn:
         if state is not None:
             row = {
@@ -48,7 +69,8 @@ async def persist_decision(engine: AsyncEngine, result: "DecisionResult") -> Non
                 )
             )
         await conn.execute(
-            insert(tables.decisions).values(
+            insert(tables.decisions)
+            .values(
                 id=uuid.UUID(resp.decision_id),
                 tenant_id=req.tenant_id,
                 conversation_id=req.conversation_id,
@@ -56,18 +78,19 @@ async def persist_decision(engine: AsyncEngine, result: "DecisionResult") -> Non
                 intent=resp.intent,
                 state=resp.state,
                 is_fallback=resp.is_fallback,
-                latency_ms=result.latency_ms,
+                latency_ms=latency_ms,
                 request=req.model_dump(mode="json"),
                 response=resp.model_dump(mode="json"),
-                created_at=result.at,
+                created_at=at,
             )
+            .on_conflict_do_nothing(index_elements=["id"])
         )
-        if result.lead_effect is None or not req.lead_id:
+        if lead_effect is None or not req.lead_id:
             return
         lead_match = (tables.leads.c.tenant_id == req.tenant_id) & (
             tables.leads.c.external_id == req.lead_id
         )
-        if result.lead_effect == "dnc":
+        if lead_effect == "dnc":
             phone = (
                 await conn.execute(select(tables.leads.c.phone_e164).where(lead_match))
             ).scalar_one_or_none()
@@ -96,3 +119,7 @@ async def persist_decision(engine: AsyncEngine, result: "DecisionResult") -> Non
             .where(lead_match & (tables.leads.c.status != "rejected"))
             .values(status="done", updated_at=func.now())
         )
+
+
+async def persist_decision(engine: AsyncEngine, result: "DecisionResult") -> None:
+    await persist_decision_payload(engine, serialize_decision_payload(result))

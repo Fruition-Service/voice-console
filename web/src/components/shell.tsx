@@ -10,6 +10,7 @@ import { api, type Me, type Tenant } from "@/lib/api";
 const NAV = [
   { href: "overview", label: "Overview", icon: "▣" },
   { href: "leads", label: "Leads", icon: "☰" },
+  { href: "qualification", label: "Qualify", icon: "◈" },
   { href: "test-call", label: "Test call", icon: "☎" },
   { href: "calls", label: "Calls", icon: "≡" },
   { href: "pack", label: "Pack", icon: "◇" },
