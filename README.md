@@ -55,8 +55,8 @@ flowchart TB
     end
 
     subgraph Config["Declarative Isolation Layers"]
-        Tenants["tenants/<id>/tenant.yaml (CRM map, vars, agents)"]
-        Packs["packs/<client>/<pack>/ (pack.yaml, lines.yaml, rules.yaml)"]
+        Tenants["tenants/client/tenant.yaml (CRM map, vars, agents)"]
+        Packs["packs/client/pack/ (pack.yaml, lines.yaml, rules.yaml)"]
         Loader --> Tenants
         Loader --> Packs
     end
@@ -71,29 +71,29 @@ Both **voice calls** and **pool qualification actions** stream updates in real t
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Op as Operator Browser (web/)
-    participant API as FastAPI (api/)
+    participant Op as Operator Browser
+    participant API as FastAPI Server
     participant EL as ElevenLabs Agent
-    participant Dec as DecisionService & Pure Engine
-    participant Redis as Redis (CallState + Streams)
-    participant Arq as arq Worker (workers/)
-    participant PG as Postgres (RLS tenant_tx)
+    participant Dec as DecisionService
+    participant Redis as Redis CallState & Streams
+    participant Arq as arq Worker
+    participant PG as Postgres RLS
 
-    Note over Op,EL: Flow A — Lead Pool & Qualification Workbench
-    Op->>API: POST /tenants/{t}/qualification/actions (qualify_pool / step_answer)
+    Note over Op,PG: Flow A - Lead Pool & Qualification Workbench
+    Op->>API: POST /tenants/{t}/qualification/actions (qualify_pool or step_answer)
     API->>PG: Insert qualification_runs (queued)
     API->>Redis: XADD qual:{tenant} (queued) + Enqueue lead_action_job
     Arq->>Redis: XADD qual:{tenant} (running)
     Arq->>PG: Evaluate screen_rows / decide() & update leads, calls, decisions
     Arq->>Redis: XADD qual:{tenant} (done)
-    Redis-->>Op: EventSource SSE (/qualification/events?after=$)
+    Redis-->>Op: EventSource SSE (/qualification/events)
 
-    Note over Op,EL: Flow B — Live Browser / Outbound Voice Call
+    Note over Op,PG: Flow B - Live Browser / Outbound Voice Call
     Op->>API: POST /tenants/{t}/test-call/session
     API->>EL: Request signed_url + dynamic_variables
-    Op<-->EL: WSS Audio + Live Transcript (onMessage)
+    Op<<->>EL: WSS Audio + Live Transcript (onMessage)
     EL->>API: POST /tools/decide_next_step (event, slot, value, utterance)
-    API->>Dec: Run under 800 ms timeout (keywords -> Groq if needed -> decide())
+    API->>Dec: Run under 800 ms timeout (keywords -> Groq -> decide())
     Dec->>Redis: SET call:{tenant}:{conv} (CallState, 24h TTL)
     Dec-->>EL: DecisionResponse (state, intent, instructions, approved_line)
     Dec->>Redis: XADD decisions:{tenant}:{conv}
@@ -173,14 +173,13 @@ cd web && npm run lint && npm run build
 
 ## Teammate Onboarding & Development Workflow
 
-1. **Issue Tracking (Linear)**: Pick or create an issue in Linear (`VO-*`), linked to our Epics in [`docs/setup/linear-workflow.md`](docs/setup/linear-workflow.md).
-2. **Branching (3-Horizon Isolation)**:
-   - Branch off `develop`: `git checkout -b feature/vo-<id>-<short-name> develop`.
+1. **Branching (3-Horizon Isolation)**:
+   - Branch off `develop`: `git checkout -b feature/<issue>-<short-name> develop`.
    - PR into **`develop`** (Horizon 1) → CI (`check`) must pass.
    - Promote **`develop` → `main`** via PR (Horizon 2).
    - Client deployments promote **`main` → `deploy-{{client_abbr}}`** intentionally via PR (Horizon 3, e.g. `deploy-tvh`).
    - Full rules: [`docs/setup/git-branching-and-security.md`](docs/setup/git-branching-and-security.md).
-3. **Architecture & Protected Paths ([`CLAUDE.md`](CLAUDE.md))**:
+2. **Architecture & Protected Paths ([`CLAUDE.md`](CLAUDE.md))**:
    - **Never** commit `.env`, keys, or client secrets.
    - **Human review required** on `src/voice_orchestrator/contracts/`, `packs/**/lines.yaml`, `packs/**/rules.yaml`, `migrations/`, `CLAUDE.md`, `.claude/`, and `.github/`.
    - **Outbound safety**: Calls outside `production` are restricted to `ALLOWED_TEST_NUMBERS`.
