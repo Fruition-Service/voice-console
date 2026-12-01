@@ -101,3 +101,36 @@ decisions = Table(
     Column("response", JSONB, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
 )
+
+qualification_flows = Table(
+    "qualification_flows",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("tenant_id", Text, nullable=False),
+    Column("pack_id", Text, nullable=False),
+    Column("name", Text, nullable=False),
+    Column("flow", JSONB, nullable=False),
+    Column("rules", JSONB, nullable=False),
+    Column("lead_rules", JSONB, nullable=False),
+    Column("computed", JSONB, nullable=False),
+    Column("is_active", Boolean, nullable=False),
+    Column("updated_by", Text),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+    Column("updated_at", DateTime(timezone=True), server_default=func.now()),
+)
+
+qualification_runs = Table(
+    "qualification_runs",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("tenant_id", Text, nullable=False),
+    Column("pack_id", Text, nullable=False),
+    Column("lead_id", Text),
+    Column("action", Text, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("payload", JSONB, nullable=False),
+    Column("result", JSONB, nullable=False),
+    Column("actor_email", Text),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+    Column("updated_at", DateTime(timezone=True), server_default=func.now()),
+)

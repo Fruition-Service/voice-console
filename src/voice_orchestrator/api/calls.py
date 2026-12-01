@@ -5,8 +5,6 @@ GET  /tenants/{t}/calls/{conversation}   current call state (Redis)
 GET  /tenants/{t}/calls/{conversation}/events   server-sent decisions, replayed from the start
 """
 
-import json
-from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -18,16 +16,20 @@ from pydantic import BaseModel
 from sqlalchemy import select, update
 
 from voice_orchestrator import tables
-from voice_orchestrator.api.deps import Principal, get_app_settings, require_tenant_access
+from voice_orchestrator.api.deps import (
+    Principal,
+    get_app_settings,
+    require_tenant_access,
+    sse_stream_response,
+)
 from voice_orchestrator.db import tenant_tx
 from voice_orchestrator.decision.service import DecisionService
+from voice_orchestrator.decision.store import stream_key
 from voice_orchestrator.settings import Settings
 from voice_orchestrator.tenants import TenantNotFoundError, find_pack, load_tenant
 
 log = structlog.get_logger(__name__)
 router = APIRouter(prefix="/tenants/{tenant_id}", tags=["calls"])
-
-SSE_BLOCK_MS = 10_000
 
 
 class SessionRequest(BaseModel):
@@ -148,21 +150,6 @@ async def call_events(
     last_event_id: Annotated[str | None, Header()] = None,
 ) -> StreamingResponse:
     service: DecisionService = request.app.state.decisions
-
-    async def stream() -> AsyncIterator[str]:
-        after = last_event_id or "0"
-        yield "retry: 2000\n\n"
-        while not await request.is_disconnected():
-            items = await service.store.read(tenant_id, conversation_id, after, SSE_BLOCK_MS)
-            if not items:
-                yield ": ping\n\n"
-                continue
-            for entry_id, record in items:
-                after = entry_id
-                yield f"id: {entry_id}\nevent: decision\ndata: {json.dumps(record)}\n\n"
-
-    return StreamingResponse(
-        stream(),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    return sse_stream_response(
+        request, service.store, stream_key(tenant_id, conversation_id), "decision", last_event_id
     )

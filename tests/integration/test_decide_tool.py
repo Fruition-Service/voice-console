@@ -36,6 +36,9 @@ def make_settings(postgres_url: str, redis_url: str, **kw: Any) -> Settings:
         tenants_dir=str(ROOT / "tenants"),
         packs_dir=str(ROOT / "packs"),
         admin_api_key="test-admin-key",
+        elevenlabs_api_key=None,
+        elevenlabs_agent_id=None,
+        use_worker=False,
         **kw,
     )
 

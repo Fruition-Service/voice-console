@@ -24,6 +24,10 @@ def stream_key(tenant_id: str, conversation_id: str) -> str:
     return f"decisions:{tenant_id}:{conversation_id}"
 
 
+def qual_stream_key(tenant_id: str) -> str:
+    return f"qual:{tenant_id}"
+
+
 class CallStore:
     def __init__(self, redis: Redis) -> None:
         self.redis = redis
@@ -39,22 +43,20 @@ class CallStore:
             ex=TTL_SECS,
         )
 
-    async def publish(self, tenant_id: str, conversation_id: str, record: dict[str, Any]) -> str:
-        key = stream_key(tenant_id, conversation_id)
+    async def publish_stream(self, key: str, record: dict[str, Any]) -> str:
         entry_id = await self.redis.xadd(
             key, {"data": json.dumps(record, default=str)}, maxlen=STREAM_MAXLEN, approximate=True
         )
         await self.redis.expire(key, TTL_SECS)
         return entry_id.decode() if isinstance(entry_id, bytes) else str(entry_id)
 
-    async def read(
-        self, tenant_id: str, conversation_id: str, after: str, block_ms: int
+    async def read_stream(
+        self, key: str, after: str, block_ms: int
     ) -> list[tuple[str, dict[str, Any]]]:
         """Records after stream id `after` ("0" = from the start), waiting up to block_ms.
 
         block_ms <= 0 returns at once (Redis treats BLOCK 0 as "wait forever").
         """
-        key = stream_key(tenant_id, conversation_id)
         block = block_ms if block_ms > 0 else None
         result = await self.redis.xread({key: after}, block=block, count=100)
         out: list[tuple[str, dict[str, Any]]] = []
@@ -66,3 +68,11 @@ class CallStore:
                     data = data.decode()
                 out.append((eid, json.loads(data)))
         return out
+
+    async def publish(self, tenant_id: str, conversation_id: str, record: dict[str, Any]) -> str:
+        return await self.publish_stream(stream_key(tenant_id, conversation_id), record)
+
+    async def read(
+        self, tenant_id: str, conversation_id: str, after: str, block_ms: int
+    ) -> list[tuple[str, dict[str, Any]]]:
+        return await self.read_stream(stream_key(tenant_id, conversation_id), after, block_ms)
