@@ -1,0 +1,11 @@
+Lead ID,Phone,First Name,Last Name,Timezone,Consent,Source,Company,Role,Employees,Current Tools
+FAKE-001,(02) 5550 0101,Olivia,Nguyen,Australia/Sydney,yes,referral,FAKE Harbour Logistics,Operations Manager,120,spreadsheets
+FAKE-002,(03) 5550 0102,Liam,Patel,Australia/Melbourne,yes,event,FAKE Yarra Build Co,Project Director,85,monday
+FAKE-003,(07) 5550 0103,Charlotte,Smith,Australia/Brisbane,yes,website_enquiry,FAKE Sunshine Health Group,Head of PMO,300,jira
+FAKE-004,(08) 5550 0104,Noah,Williams,Australia/Perth,yes,existing_customer,FAKE Swan Mining Services,IT Manager,450,monday
+FAKE-005,0491 570 156,Amelia,Brown,Australia/Sydney,yes,monday_partner,FAKE Bondi Creative,Founder,18,asana
+FAKE-006,0491 570 157,Jack,Taylor,Australia/Adelaide,yes,referral,FAKE Barossa Foods,General Manager,60,spreadsheets
+FAKE-007,0491 570 158,Isla,Wilson,Australia/Hobart,yes,event,FAKE Derwent Engineering,COO,40,other
+FAKE-008,(02) 5550 0108,Henry,Martin,Australia/Sydney,yes,,FAKE No Source Pty Ltd,CEO,25,monday
+FAKE-009,(03) 5550 0109,Mia,Anderson,Australia/Melbourne,yes,cold_list,FAKE Bought List Pty Ltd,Director,200,jira
+FAKE-010,0491 570 159,Leo,Thomas,Australia/Brisbane,yes,website_enquiry,FAKE Moreton Bay Council Services,Transformation Lead,900,monday

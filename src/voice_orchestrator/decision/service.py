@@ -17,8 +17,10 @@ import structlog
 import yaml
 from arq.connections import ArqRedis
 from redis.asyncio import Redis
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from voice_orchestrator import tables
 from voice_orchestrator.compiler.loader import load_pack
 from voice_orchestrator.contracts import (
     CallState,
@@ -29,8 +31,11 @@ from voice_orchestrator.contracts import (
     Pack,
     RuleSet,
 )
+from voice_orchestrator.contracts.decision import MAX_CONTEXT_CHARS
+from voice_orchestrator.db import tenant_tx
 from voice_orchestrator.decision.classify import groq_category, keyword_category
 from voice_orchestrator.decision.engine import (
+    Decision,
     LeadEffect,
     decide,
     fallback_response,
@@ -38,6 +43,8 @@ from voice_orchestrator.decision.engine import (
 )
 from voice_orchestrator.decision.persist import persist_decision, serialize_decision_payload
 from voice_orchestrator.decision.store import CallStore
+from voice_orchestrator.knowledge import store as knowledge_store
+from voice_orchestrator.knowledge.embed import embedder_from_settings
 from voice_orchestrator.qualification.service import apply_flow_override
 from voice_orchestrator.settings import Settings
 from voice_orchestrator.tenants import PackNotFoundError, TenantConfig, load_tenant
@@ -131,6 +138,7 @@ class DecisionService:
         self.engine = engine
         self.arq = arq
         self.files = _FileCache(Path(settings.packs_dir), Path(settings.tenants_dir))
+        self.embedder, _ = embedder_from_settings(settings)
 
     def load(self, tenant_id: str, pack_id: str) -> tuple[TenantConfig, Pack, RuleSet]:
         tenant = self.files.tenant(tenant_id)
@@ -167,8 +175,9 @@ class DecisionService:
                     )
                 state = await self.store.get(req.tenant_id, req.conversation_id)
                 if state is None:
-                    state = new_call_state(pack, req, at)
-                category = await self._category(req, started)
+                    source = await self._lead_source(req.tenant_id, req.lead_id)
+                    state = new_call_state(pack, req, at, lead_source=source)
+                category = await self._category(req, pack, started)
                 decision = decide(
                     pack,
                     rules,
@@ -179,6 +188,13 @@ class DecisionService:
                     decision_id=decision_id,
                     now=at,
                 )
+                context = await self._knowledge_context(req, pack, tenant, category, decision)
+                if context is not None:
+                    decision = Decision(
+                        state=decision.state,
+                        response=decision.response.model_copy(update={"context": context}),
+                        lead_effect=decision.lead_effect,
+                    )
                 await self.store.put(decision.state)
             result = DecisionResult(
                 response=decision.response,
@@ -211,9 +227,9 @@ class DecisionService:
         )
         return result
 
-    async def _category(self, req: DecisionRequest, started: float) -> str | None:
+    async def _category(self, req: DecisionRequest, pack: Pack, started: float) -> str | None:
         # A stop-calling phrase wins on any event, so DNC is respected however it is reported.
-        found = keyword_category(req.caller_utterance)
+        found = keyword_category(req.caller_utterance, pack.classifier)
         if found == "do_not_call":
             return found
         if req.event not in (DecisionEvent.OBJECTION, DecisionEvent.QUESTION):
@@ -229,10 +245,73 @@ class DecisionService:
             return "other"
         return await groq_category(
             req.caller_utterance,
+            classifier=pack.classifier,
             api_key=key.get_secret_value(),
             model=self.settings.groq_model,
             timeout_s=timeout_ms / 1000,
         )
+
+    async def _knowledge_context(
+        self,
+        req: DecisionRequest,
+        pack: Pack,
+        tenant: TenantConfig,
+        category: str | None,
+        decision: Decision,
+    ) -> str | None:
+        """ADR-022/024: an open question with no approved answer gets the best reference passage.
+
+        Bounded by pack.knowledge.retrieval_budget_ms; a slow or failed search returns None and
+        the decision goes out without context. FAKE placeholder content is used only outside
+        production.
+        """
+        cfg = pack.knowledge
+        if (
+            cfg is None
+            or req.event is not DecisionEvent.QUESTION
+            or category != "other"
+            or decision.response.approved_line is not None
+            or not req.caller_utterance.strip()
+        ):
+            return None
+        try:
+            async with asyncio.timeout(cfg.retrieval_budget_ms / 1000):
+                result = await knowledge_store.search(
+                    self.engine,
+                    tenant_id=tenant.tenant_id,
+                    pack_id=pack.meta.id,
+                    query=req.caller_utterance,
+                    k=cfg.top_k,
+                    min_score=cfg.min_score,
+                    embedder=self.embedder,
+                    embed_timeout_s=cfg.retrieval_budget_ms / 1000,
+                    include_placeholders=self.settings.app_env != "production",
+                )
+        except Exception as exc:
+            log.info("knowledge_skipped", error=type(exc).__name__)
+            return None
+        if not result.hits:
+            return None
+        return "\n".join(h.text for h in result.hits)[:MAX_CONTEXT_CHARS]
+
+    async def _lead_source(self, tenant_id: str, lead_id: str | None) -> str | None:
+        """The lead's declared source (tenancy v2), read once per call. Never fails the call."""
+        if lead_id is None:
+            return None
+        try:
+            async with asyncio.timeout(0.15), tenant_tx(self.engine, tenant_id) as conn:
+                attrs = (
+                    await conn.execute(
+                        select(tables.leads.c.attributes).where(
+                            tables.leads.c.external_id == lead_id
+                        )
+                    )
+                ).scalar_one_or_none()
+        except Exception as exc:
+            log.warning("lead_source_lookup_failed", error=type(exc).__name__)
+            return None
+        source = (attrs or {}).get("source") if isinstance(attrs, dict) else None
+        return str(source) if source else None
 
     async def _mark_fallback(self, state: CallState | None) -> CallState | None:
         if state is None or state.outcome is not None:

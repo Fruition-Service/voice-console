@@ -199,7 +199,7 @@ function TestCall() {
 }
 
 function OutcomeBanner({ state, debug }: { state: CallState; debug: boolean }) {
-  const good = state.outcome === "transferred";
+  const good = ["transferred", "meeting_booked", "follow_up"].includes(state.outcome ?? "");
   const fallback = state.outcome === "fallback_ended";
   return (
     <div

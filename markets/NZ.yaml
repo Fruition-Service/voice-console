@@ -1,0 +1,18 @@
+# New Zealand. DRAFT: not yet researched in detail; placeholder values are conservative.
+code: NZ
+name: New Zealand
+region: apac
+status: draft
+timezones: [Pacific/Auckland]
+calling_hours:
+  weekdays: {start: 9, end: 20}
+  saturday: {start: 9, end: 17}
+  sunday: null
+  public_holidays_allowed: false
+dnc_registers: [NZ_DO_NOT_CALL]   # UNVERIFIED: confirm which list (industry Do Not Call register?)
+consent_required_for_ai_calls: false   # UNVERIFIED
+b2b_dnc_exempt: false
+ai_disclosure: I'm an AI assistant calling on behalf of {{company_name}}.
+recording_announcement_required: true
+sources: []
+notes: Needs research (Fair Trading Act, Privacy Act 2020, Unsolicited Electronic Messages Act scope).

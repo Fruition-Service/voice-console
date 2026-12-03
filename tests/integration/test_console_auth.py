@@ -66,7 +66,7 @@ async def test_login_me_logout(app: FastAPI) -> None:
         me = (await c.get("/auth/me")).json()
         assert me["role"] == "admin"
         tenants = (await c.get("/tenants")).json()
-        assert [t["tenant_id"] for t in tenants] == ["client-a"]
+        assert [t["tenant_id"] for t in tenants] == ["client-a", "fruition"]
         pack = (await c.get("/tenants/client-a/packs/client-a-qualifier")).json()
         assert pack["pack"]["meta"]["id"] == "client-a-qualifier"
         assert pack["rules"]["computed"][0]["floor"] == 250

@@ -208,3 +208,35 @@ async def test_session_needs_agent_config(app: FastAPI) -> None:
     async with client(app, ADMIN) as c:
         r = await c.post("/tenants/client-a/test-call/session", json={})
     assert r.status_code == 409
+
+
+async def test_lead_source_answers_how_got_my_info(app: FastAPI) -> None:
+    """Tenancy v2: the lead's declared source picks the approved "how did you get my number"."""
+    csv_bytes = (ROOT / "tenants" / "fruition" / "samples" / "leads-fake.csv").read_bytes()
+    async with client(app, ADMIN) as c:
+        r = await c.post(
+            "/tenants/fruition/leads/import",
+            files={"file": ("leads.csv", csv_bytes, "text/csv")},
+        )
+        assert r.status_code == 200, r.text
+        report = r.json()
+    assert report["rejected_by_reason"].get("unknown_source") == 1
+    assert report["rejected_by_reason"].get("missing_field") == 1  # FAKE-008 has no source
+
+    payload = {
+        "conversation_id": "conv-src",
+        "tenant_id": "fruition",
+        "pack_id": "fruition-sales",
+        "pack_version": "0.1.0",
+        "lead_id": "FAKE-001",
+        "event": "question",
+        "caller_utterance": "where did you get my number?",
+    }
+    async with client(app) as c:
+        r = await c.post("/tools/decide_next_step", json=payload)
+    data = r.json()
+    assert data["is_fallback"] is False
+    assert data["intent"] == "how_got_my_info"
+    assert data["approved_line"] == "You were referred to us by one of your contacts."
+    state = await app.state.decisions.store.get("fruition", "conv-src")
+    assert state is not None and state.lead_source == "referral"

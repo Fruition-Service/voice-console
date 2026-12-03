@@ -134,3 +134,24 @@ qualification_runs = Table(
     Column("created_at", DateTime(timezone=True), server_default=func.now()),
     Column("updated_at", DateTime(timezone=True), server_default=func.now()),
 )
+
+# Knowledge (migration 0006). Chunk embeddings and the tsvector are queried with SQL text in
+# voice_orchestrator.knowledge.store (no pgvector SQLAlchemy type needed).
+knowledge_documents = Table(
+    "knowledge_documents",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("tenant_id", Text, nullable=False),
+    Column("pack_id", Text, nullable=False),
+    Column("source", Text, nullable=False),
+    Column("uri", Text, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("category", Text),
+    Column("title", Text, nullable=False),
+    Column("content_hash", Text, nullable=False),
+    Column("is_placeholder", Boolean, nullable=False),
+    Column("chunk_count", Integer, nullable=False),
+    Column("embedding_model", Text),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+    Column("updated_at", DateTime(timezone=True), server_default=func.now()),
+)

@@ -10,15 +10,25 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, { credentials: "same-origin", ...init });
-  if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/login")) {
+  const res = await fetch(`/api${path}`, {
+    credentials: "same-origin",
+    ...init,
+  });
+  if (
+    res.status === 401 &&
+    typeof window !== "undefined" &&
+    !path.startsWith("/auth/login")
+  ) {
     window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
   }
   if (!res.ok) {
     let message = res.statusText;
     try {
       const body = await res.json();
-      message = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+      message =
+        typeof body.detail === "string"
+          ? body.detail
+          : JSON.stringify(body.detail);
     } catch {
       /* keep statusText */
     }
@@ -36,7 +46,12 @@ export type Me = {
   tenants: string[];
 };
 
-export type Tenant = { tenant_id: string; display_name: string; packs: string[] };
+export type Tenant = {
+  tenant_id: string;
+  display_name: string;
+  lifecycle?: "active" | "demo";
+  packs: string[];
+};
 
 export type LeadCheck = {
   external_id: string | null;
@@ -57,7 +72,9 @@ export type ImportReport = {
   created_at: string;
 };
 
-export type ImportSummary = Omit<ImportReport, "checks" | "tenant_id"> & { pack_id: string };
+export type ImportSummary = Omit<ImportReport, "checks" | "tenant_id"> & {
+  pack_id: string;
+};
 
 export type Lead = {
   external_id: string | null;
@@ -96,25 +113,43 @@ export type Rule = {
 
 export type PackView = {
   pack: {
-    meta: { id: string; tenant_id: string; version: string; industry: string; language: string };
+    meta: {
+      id: string;
+      tenant_id: string;
+      version: string;
+      industry: string;
+      language: string;
+    };
     persona: {
       agent_name: string;
       voice_id: string;
       llm_model: string;
       temperature: number;
+      handoff_role: string;
       prompt_sections: Record<string, string>;
     };
+    classifier: {
+      context: string;
+      categories: {
+        id: string;
+        phrases: string[];
+        description: string | null;
+      }[];
+    };
+    on_qualified: ("transfer" | "book_meeting" | "follow_up")[];
     flow: FlowState[];
     lines: {
       first_message: string;
       disclosure: string | null;
       transfer: string;
+      book_meeting: string | null;
       fallback: string;
       dnc: string;
       wrong_person: string;
       filler: string;
       close: Record<string, string>;
       objections: Record<string, string>;
+      lead_sources: Record<string, string>;
     };
     data_collection: { id: string; type: string; description: string }[];
     eval_criteria: Record<string, string>;
@@ -123,7 +158,13 @@ export type PackView = {
   rules: {
     rules: Rule[];
     lead_rules: Rule[];
-    computed: { id: string; kind: string; of_slot: string; percent: number; floor: number }[];
+    computed: {
+      id: string;
+      kind: string;
+      of_slot: string;
+      percent: number;
+      floor: number;
+    }[];
   };
 };
 
@@ -230,4 +271,75 @@ export type QualificationEvent = {
 export type WorkbenchState = {
   conversation_id: string;
   state: CallState | null;
+};
+
+export type KnowledgeDoc = {
+  uri: string;
+  title: string;
+  kind: string;
+  category: string | null;
+  source: string;
+  is_placeholder: boolean;
+  chunk_count: number;
+  embedding_model: string | null;
+  updated_at: string | null;
+};
+
+export type KnowledgeOverview = {
+  pack_id: string;
+  mode: "vector" | "keyword";
+  mode_reason: string | null;
+  embedding_model: string | null;
+  config: {
+    min_score: number;
+    top_k: number;
+    retrieval_budget_ms: number;
+  } | null;
+  documents: KnowledgeDoc[];
+};
+
+export type KnowledgeHit = {
+  chunk_id: string;
+  document_uri: string;
+  document_title: string;
+  text: string;
+  score: number;
+};
+
+export type KnowledgeSearch = {
+  mode: "vector" | "keyword";
+  warning: string | null;
+  min_score: number | null;
+  hits: KnowledgeHit[];
+};
+
+export type IngestReport = {
+  documents: number;
+  unchanged: number;
+  chunks: number;
+  embedded_chunks: number;
+  removed: number;
+  mode: "vector" | "keyword";
+  warning: string | null;
+  titles: string[];
+};
+
+export type MarketProfile = {
+  code: string;
+  name?: string;
+  region?: string;
+  status: "approved" | "draft" | "blocked" | "missing";
+  timezones?: string[];
+  calling_hours?: {
+    weekdays: { start: number; end: number } | null;
+    saturday: { start: number; end: number } | null;
+    sunday: { start: number; end: number } | null;
+    public_holidays_allowed: boolean;
+  };
+  dnc_registers?: string[];
+  consent_required_for_ai_calls?: boolean;
+  b2b_dnc_exempt?: boolean;
+  ai_disclosure?: string;
+  recording_announcement_required?: boolean;
+  notes?: string;
 };

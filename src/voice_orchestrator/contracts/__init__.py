@@ -1,9 +1,22 @@
-"""Typed contracts v1 (docs/specs/contracts-v1.md).
+"""Typed contracts v2 (docs/specs/contracts-v1.md, docs/specs/tenancy-v2.md).
 
-NOT FROZEN: approved for testing 2026-11-25, still under team review and expected to change.
-Changes need human approval and a version bump. `telephony_draft` is a rough draft.
+FROZEN at 2.0.0 (2026-12-02): `knowledge` and `booking`. Everything else is still under team
+review and expected to change. Changes need human approval and a version bump.
+`telephony_draft` is a rough draft.
 """
 
+from voice_orchestrator.contracts.booking import (
+    AvailabilityQuery,
+    BookingProvider,
+    BookingRequest,
+    BookingResult,
+    BookToolRequest,
+    BookToolResponse,
+    Invitee,
+    Slot,
+    SlotsToolRequest,
+    SlotsToolResponse,
+)
 from voice_orchestrator.contracts.call import CallOutcome, CallState, Outcome
 from voice_orchestrator.contracts.decision import (
     DecisionEvent,
@@ -12,6 +25,8 @@ from voice_orchestrator.contracts.decision import (
     NextAction,
 )
 from voice_orchestrator.contracts.knowledge import (
+    Embedder,
+    KnowledgeChunk,
     KnowledgeDocument,
     KnowledgeHit,
     KnowledgeKind,
@@ -26,10 +41,16 @@ from voice_orchestrator.contracts.leads import (
     LeadRecord,
     LeadStatus,
 )
+from voice_orchestrator.contracts.market import CallingHours, HourWindow, MarketProfile
 from voice_orchestrator.contracts.pack import (
+    CORE_CATEGORIES,
+    HANDOFF_STATE,
+    Category,
+    Classifier,
     Computed,
     DataField,
     FlowState,
+    HandoffPath,
     KnowledgeConfig,
     Lines,
     Pack,
@@ -40,12 +61,25 @@ from voice_orchestrator.contracts.pack import (
 )
 from voice_orchestrator.contracts.post_call import PostCallEvent, TranscriptTurn
 
-CONTRACTS_VERSION = "1.0.0"
+CONTRACTS_VERSION = "2.0.0"
+FROZEN_MODULES = ("knowledge", "booking")
 
 __all__ = [
     "CONTRACTS_VERSION",
+    "CORE_CATEGORIES",
+    "FROZEN_MODULES",
+    "HANDOFF_STATE",
+    "AvailabilityQuery",
+    "BookToolRequest",
+    "BookToolResponse",
+    "BookingProvider",
+    "BookingRequest",
+    "BookingResult",
     "CallOutcome",
     "CallState",
+    "CallingHours",
+    "Category",
+    "Classifier",
     "Computed",
     "ConnectorCapabilities",
     "CrmConnector",
@@ -53,8 +87,13 @@ __all__ = [
     "DecisionEvent",
     "DecisionRequest",
     "DecisionResponse",
+    "Embedder",
     "FlowState",
+    "HandoffPath",
+    "HourWindow",
     "ImportReport",
+    "Invitee",
+    "KnowledgeChunk",
     "KnowledgeConfig",
     "KnowledgeDocument",
     "KnowledgeHit",
@@ -65,6 +104,7 @@ __all__ = [
     "LeadRecord",
     "LeadStatus",
     "Lines",
+    "MarketProfile",
     "NextAction",
     "Outcome",
     "Pack",
@@ -73,5 +113,8 @@ __all__ = [
     "PostCallEvent",
     "Rule",
     "RuleSet",
+    "Slot",
+    "SlotsToolRequest",
+    "SlotsToolResponse",
     "TranscriptTurn",
 ]

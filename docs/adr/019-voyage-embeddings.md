@@ -1,6 +1,6 @@
 # ADR-019: Voyage AI embeddings (voyage-4-lite, 1024 dimensions)
 
-- Status: Accepted
+- Status: Superseded by ADR-024 (OpenAI text-embedding-3-small)
 - Date: 2026-11-25
 - Source: User choice, 2026-11-25
 

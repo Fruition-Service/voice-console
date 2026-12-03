@@ -1,16 +1,20 @@
 
+# DEMO pack (2026-12-02): True Voice Hub is no longer a client. Kept as the demo tenant and the
+# regression fixture for the engine (docs/specs/tenancy-v2.md). Never dialled.
 meta:
   id: client-a-qualifier
   tenant_id: client-a
-  version: 0.1.0
+  version: 0.2.0
   industry: debt_settlement
   language: en
+  schema_version: 2
 
 persona:
   agent_name: Alex
   voice_id: eXpIbVcVbLo8ZJQDlDnl
   llm_model: deepseek-v41-flash
   temperature: 0.2
+  handoff_role: the specialist
   prompt_sections:
     personality: >-
       You are Alex, a friendly, calm virtual assistant for {{company_name}}, a debt relief
@@ -33,6 +37,31 @@ persona:
       - Never claim to be calling from their state or to be a government program.
       - Never say you are human.
       - If they ask not to be called again, use the do-not-call line and end the call.
+
+# Rebuttals TM categories (docs/specs/client-a-qualifier.md), moved out of engine code in v2.
+# Order matters: the first keyword match wins. do_not_call and wrong_person are built in.
+classifier:
+  context: a debt-relief screening call with a consumer
+  categories:
+    - {id: are_you_human, phrases: ["are you a robot", "are you human", "are you a real", "are you real", "is this a bot", "are you a bot", "a machine", "are you ai", "are you an ai", "real person"]}
+    - {id: how_got_my_info, phrases: ["how did you get my", "where did you get my", "who gave you my", "how do you have my", "how'd you get my"]}
+    - {id: is_this_a_scam, phrases: ["scam", "fraud", "legit", "is this real", "rip off", "ripoff"]}
+    - {id: is_this_a_loan, phrases: ["is this a loan", "is it a loan", "a loan?", "consolidation loan"]}
+    - {id: credit_score, phrases: ["credit score", "my credit", "credit rating", "credit report"]}
+    - {id: cost_fees, phrases: ["how much does it cost", "what does it cost", "fee", "fees", "charge me", "what's the catch", "how much do you charge", "price"]}
+    - {id: card_closure, phrases: ["close my card", "close my cards", "keep my card", "keep my cards", "close the cards", "closing my cards", "keep one card"]}
+    - {id: cant_afford, phrases: ["can't afford", "cannot afford", "too much", "too expensive", "don't have the money", "can't pay that"]}
+    - {id: call_me_later, phrases: ["call me later", "call back", "call me back", "busy right now", "another time", "not a good time", "bad time", "call tomorrow"]}
+    - {id: send_in_writing, phrases: ["send me", "in writing", "email me", "mail me"]}
+    - {id: talk_to_bank_instead, phrases: ["talk to my bank", "call my bank", "my bank", "creditors myself"]}
+    - {id: already_enrolled, phrases: ["already enrolled", "already in a program", "already working with", "already have someone"]}
+    - {id: dont_want_transfer, phrases: ["don't transfer", "don't want to talk to", "no specialist"]}
+    - {id: how_it_works, phrases: ["how does it work", "how does this work", "how would that work", "what do you do", "how it works"]}
+    - {id: why_calling, phrases: ["why are you calling", "what is this about", "what's this about", "what is this regarding", "why did you call"]}
+    - {id: who_are_you, phrases: ["who is this", "who are you", "what company", "who's calling", "who do you work for", "what's your name"]}
+    - {id: not_interested, phrases: ["not interested", "no thanks", "no thank you", "leave me alone"]}
+
+on_qualified: [transfer]
 
 flow:
   - id: decision_maker

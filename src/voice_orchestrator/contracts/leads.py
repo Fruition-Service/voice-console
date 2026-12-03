@@ -20,6 +20,7 @@ class LeadRecord(Strict):
     state: str | None = None  # US state code
     timezone: str | None = None  # IANA
     consent: bool
+    source: str | None = None  # tenant lead_policy source id: "referral", "event", ...
     attributes: dict[str, str] = Field(default_factory=dict)
 
 

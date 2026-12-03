@@ -257,4 +257,10 @@ def test_parse_choice() -> None:
     ],
 )
 def test_keyword_category(text: str, category: str | None) -> None:
-    assert keyword_category(text) == category
+    assert keyword_category(text, PACK.classifier) == category
+
+
+def test_core_categories_need_no_pack() -> None:
+    assert keyword_category("please stop calling me") == "do_not_call"
+    assert keyword_category("wrong number mate") == "wrong_person"
+    assert keyword_category("how did you get my number") is None  # pack category

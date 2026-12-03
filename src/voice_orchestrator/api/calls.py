@@ -23,6 +23,7 @@ from voice_orchestrator.api.deps import (
     sse_stream_response,
 )
 from voice_orchestrator.db import tenant_tx
+from voice_orchestrator.decision.engine import render
 from voice_orchestrator.decision.service import DecisionService
 from voice_orchestrator.decision.store import stream_key
 from voice_orchestrator.settings import Settings
@@ -96,11 +97,26 @@ async def test_call_session(
         "pack_version": pack.meta.version,
         "lead_id": "",
         "first_name": "there",
+        "lead_company": "their organisation",
+        "lead_role": "a business contact",
     }
     if body.lead_id:
         lead = await _lead(request, tenant_id, body.lead_id)
         variables["lead_id"] = body.lead_id
         variables["first_name"] = lead["first_name"] or "there"
+        # The lead's source is deliberately not sent: "how did you get my number" is answered
+        # only by the tool's approved line (lead_policy), never by the agent from a variable.
+        attrs = lead["attributes"] if isinstance(lead["attributes"], dict) else {}
+        if str(attrs.get("company") or "").strip():
+            variables["lead_company"] = str(attrs["company"]).strip()
+        if str(attrs.get("role") or "").strip():
+            variables["lead_role"] = str(attrs["role"]).strip()
+    # One ElevenLabs agent can serve every tenant: its first message is {{first_message}} and
+    # the persona comes from these variables (docs/setup/fruition-agent.md).
+    variables["agent_name"] = pack.persona.agent_name
+    variables["handoff_role"] = pack.persona.handoff_role
+    variables["call_context"] = pack.classifier.context
+    variables["first_message"] = render(pack.lines.first_message, variables)
 
     try:
         async with httpx.AsyncClient(timeout=10) as client:

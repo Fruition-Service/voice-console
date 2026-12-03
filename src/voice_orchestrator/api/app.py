@@ -11,6 +11,7 @@ from redis.exceptions import RedisError
 from voice_orchestrator.api.auth import router as auth_router
 from voice_orchestrator.api.calls import router as calls_router
 from voice_orchestrator.api.health import router as health_router
+from voice_orchestrator.api.knowledge import router as knowledge_router
 from voice_orchestrator.api.leads import router as leads_router
 from voice_orchestrator.api.qualification import router as qualification_router
 from voice_orchestrator.api.tenants import router as tenants_router
@@ -57,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(leads_router)
     app.include_router(calls_router)
     app.include_router(qualification_router)
+    app.include_router(knowledge_router)
     app.include_router(tools_router)
     return app
 

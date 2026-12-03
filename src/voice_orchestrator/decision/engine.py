@@ -14,11 +14,13 @@ from datetime import datetime
 from typing import Literal, assert_never
 
 from voice_orchestrator.contracts import (
+    HANDOFF_STATE,
     CallState,
     DecisionEvent,
     DecisionRequest,
     DecisionResponse,
     FlowState,
+    HandoffPath,
     NextAction,
     Outcome,
     Pack,
@@ -42,7 +44,9 @@ class Decision:
     lead_effect: LeadEffect | None = None
 
 
-def new_call_state(pack: Pack, req: DecisionRequest, now: datetime) -> CallState:
+def new_call_state(
+    pack: Pack, req: DecisionRequest, now: datetime, *, lead_source: str | None = None
+) -> CallState:
     return CallState(
         conversation_id=req.conversation_id,
         tenant_id=req.tenant_id,
@@ -50,6 +54,7 @@ def new_call_state(pack: Pack, req: DecisionRequest, now: datetime) -> CallState
         pack_id=pack.meta.id,
         pack_version=pack.meta.version,
         state=pack.flow[0].id,
+        lead_source=lead_source,
         started_at=now,
         updated_at=now,
     )
@@ -118,8 +123,12 @@ class _Ctx:
         self.s.updated_at = self.now
         if req.event is DecisionEvent.DNC_REQUEST or category == "do_not_call":
             return self._dnc(req)
+        if req.event is DecisionEvent.HANDOFF:
+            return self._handoff_result(req)
         if self.s.outcome is not None:
             return self._terminal(intent="already_ended")
+        if self.s.state == HANDOFF_STATE and req.event is DecisionEvent.ANSWER:
+            return self._offer(self._path(), intent="handoff_pending")
         match req.event:
             case DecisionEvent.ANSWER:
                 return self._answer(req)
@@ -130,7 +139,11 @@ class _Ctx:
             case DecisionEvent.CALLBACK_REQUEST:
                 return self._callback(req)
             case DecisionEvent.READY_TO_END:
+                if self.s.qualified:
+                    return self._follow_up()
                 return self._end(Outcome.NOT_INTERESTED, self._close("not_interested"), None)
+            case DecisionEvent.HANDOFF:  # handled above; kept for exhaustiveness
+                return self._handoff_result(req)
             case _:
                 assert_never(req.event)
 
@@ -177,17 +190,94 @@ class _Ctx:
     def _advance(self, step: FlowState) -> Decision:
         if step.next is None:
             self.s.qualified = True
+            return self._offer(self.pack.on_qualified[0], intent="qualified")
+        nxt = self.steps[step.next]
+        self.s.state = nxt.id
+        return self._ask(nxt, intent="answer")
+
+    # ---- handoff (pack.on_qualified) -------------------------------------------------------
+
+    def _path(self) -> HandoffPath:
+        current = self.s.handoff_path
+        for path in self.pack.on_qualified:
+            if path == current:
+                return path
+        return self.pack.on_qualified[0]
+
+    def _offer(self, path: HandoffPath, *, intent: str) -> Decision:
+        """Put the qualified caller on one handoff path and tell the agent what to do."""
+        self.s.handoff_path = path
+        if path == "transfer":
+            # Optimistic, as in v1: a failed transfer reported via `handoff` reopens the call.
             self.s.outcome = Outcome.TRANSFERRED
             return self._respond(
-                intent="qualified",
+                intent=intent,
                 instructions="Qualified. Say the approved line word for word, then transfer.",
                 approved_line=self._line(self.pack.lines.transfer),
                 actions=[NextAction.TRANSFER],
                 lead_effect="done",
             )
-        nxt = self.steps[step.next]
-        self.s.state = nxt.id
-        return self._ask(nxt, intent="answer")
+        if path == "book_meeting":
+            self.s.outcome = None
+            self.s.state = HANDOFF_STATE
+            return self._respond(
+                intent=intent,
+                instructions=(
+                    "Say the approved line word for word, then offer meeting times using the "
+                    "booking tools. Report the result with event handoff."
+                ),
+                approved_line=self._line(self.pack.lines.book_meeting),
+                actions=[NextAction.BOOK_MEETING, NextAction.END_CALL],
+            )
+        return self._follow_up(intent=intent)
+
+    def _follow_up(self, *, intent: str = "follow_up") -> Decision:
+        self.s.handoff_path = "follow_up"
+        self.s.outcome = Outcome.FOLLOW_UP
+        return self._respond(
+            intent=intent,
+            instructions="Say the approved line word for word, then end the call.",
+            approved_line=self._line(self._close("follow_up")),
+            actions=[NextAction.CREATE_FOLLOWUP, NextAction.END_CALL],
+            lead_effect="done",
+        )
+
+    def _handoff_result(self, req: DecisionRequest) -> Decision:
+        # Only an open handoff can change: no outcome yet, or the optimistic transfer (which a
+        # failed transfer may reopen). DNC, follow-up, meeting booked etc. are final.
+        if self.s.outcome not in (None, Outcome.TRANSFERRED):
+            return self._terminal(intent="already_ended")
+        if not self.s.qualified:
+            return self._ask(
+                self.steps[self.s.state], intent="not_qualified_yet", lead="Not qualified yet. "
+            )
+        result = (req.value or "").strip().lower()
+        offered = self.pack.on_qualified
+        if result == "transferred" and "transfer" in offered:
+            self.s.handoff_path = "transfer"
+            self.s.outcome = Outcome.TRANSFERRED
+            return self._terminal(intent="transferred")
+        if result == "meeting_booked" and "book_meeting" in offered:
+            self.s.handoff_path = "book_meeting"
+            self.s.outcome = Outcome.MEETING_BOOKED
+            return self._respond(
+                intent="meeting_booked",
+                instructions="Say the approved line word for word, then end the call.",
+                approved_line=self._line(self._close("meeting_booked")),
+                actions=[NextAction.END_CALL],
+                lead_effect="done",
+            )
+        if result not in ("failed", "declined"):
+            if self.s.outcome is Outcome.TRANSFERRED:
+                return self._terminal(intent="handoff_unclear")
+            return self._offer(self._path(), intent="handoff_unclear")
+        paths = offered
+        current = self._path()
+        later = paths[paths.index(current) + 1 :]
+        nxt = next((p for p in later if p != "follow_up"), None)
+        if nxt is None:
+            return self._follow_up(intent=f"{current}_{result}")
+        return self._offer(nxt, intent=f"{current}_{result}")
 
     def _objection(self, req: DecisionRequest, category: str) -> Decision:
         if category == "wrong_person":
@@ -196,16 +286,19 @@ class _Ctx:
             return self._callback(req)
         repeat = category in self.s.objections
         self.s.objections.append(category)
-        step = self.steps[self.s.state]
-        approved = self.pack.lines.objections.get(category)
+        approved = self._approved_answer(category)
         if category == "not_interested" and (approved is None or repeat):
+            if self.s.qualified:
+                return self._follow_up(intent="not_interested")
             return self._end(Outcome.NOT_INTERESTED, self._close("not_interested"), "done")
+        resume = self._resume_text()
+        role = self.pack.persona.handoff_role
         if approved is not None:
-            instructions = f"Say the approved line word for word, then ask: {self._ask_text(step)}"
+            instructions = f"Say the approved line word for word, then {resume}"
         else:
             instructions = (
                 "Answer in one short sentence using only what you know. Make no promises; if "
-                f"unsure, say the specialist can cover it. Then ask: {self._ask_text(step)}"
+                f"unsure, say {role} can cover it. Then {resume}"
             )
         return self._respond(
             intent=category,
@@ -247,6 +340,8 @@ class _Ctx:
         assert outcome is not None
         if outcome is Outcome.TRANSFERRED:
             line, action = self.pack.lines.transfer, NextAction.TRANSFER
+        elif outcome in (Outcome.MEETING_BOOKED, Outcome.FOLLOW_UP):
+            line, action = self._close(outcome.value), NextAction.END_CALL
         elif outcome is Outcome.DNC:
             line, action = self.pack.lines.dnc, NextAction.END_CALL
         elif outcome is Outcome.WRONG_PERSON:
@@ -297,6 +392,18 @@ class _Ctx:
     def _ask_text(self, step: FlowState) -> str:
         return render(step.ask, self._vars())
 
+    def _resume_text(self) -> str:
+        """What to do after answering an objection: the current question, or the open handoff."""
+        if self.s.state == HANDOFF_STATE:
+            return "go back to offering meeting times."
+        return f"ask: {self._ask_text(self.steps[self.s.state])}"
+
+    def _approved_answer(self, category: str) -> str | None:
+        lines = self.pack.lines
+        if category == "how_got_my_info" and self.s.lead_source in lines.lead_sources:
+            return lines.lead_sources[self.s.lead_source]
+        return lines.objections.get(category)
+
     def _line(self, text: str | None) -> str | None:
         return None if text is None else render(text, self._vars())
 
@@ -320,7 +427,7 @@ def fallback_response(pack: Pack | None, state_id: str, decision_id: str) -> Dec
         instructions=(
             "Say the approved line word for word, then end the call."
             if line
-            else "Say you are having a technical problem, a specialist will follow up, then end."
+            else "Say you are having a technical problem, someone will follow up, then end."
         ),
         approved_line=line,
         allowed_next_actions=[NextAction.END_CALL],

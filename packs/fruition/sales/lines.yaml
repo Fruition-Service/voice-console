@@ -1,0 +1,45 @@
+# Human-owned approved lines, spoken verbatim. ALL FAKE (2026-12-02): placeholders to exercise
+# the engine. Replace with wording approved by Nikhil before any real call.
+first_message: >-
+  Hi, is this {{first_name}}? This is Sam, an AI assistant calling on behalf of {{company_name}}.
+  We help teams get their projects and workflows running smoothly on tools like monday.com. This
+  call may be recorded. Do you have a couple of minutes?
+disclosure: null
+transfer: >-
+  Great, it sounds like it's worth a proper conversation. I'll connect you with Nikhil now, who
+  looks after this at {{company_name}}. Please stay on the line.
+book_meeting: >-
+  Great, it sounds like it's worth a proper conversation with Nikhil. Let's find a time that
+  suits you.
+fallback: >-
+  Sorry, I'm having a technical problem on my end. Someone from {{company_name}} will follow up
+  with you. Thanks for your time, goodbye.
+dnc: Understood, I'll make sure we don't call you again. Have a good day.
+wrong_person: Sorry for the trouble, I must have the wrong details. Have a good day.
+filler: One moment.
+close:
+  not_decision_maker: Thanks, that's helpful. We'll reach out to the right person another way. Have a good day.
+  too_small: Thanks for sharing that. We're probably not the right fit at your size just yet. Have a great day.
+  no_timeline: Understood, no rush at all. Thanks for your time, and have a good day.
+  callback: No problem, we'll call you back then. Have a good day.
+  not_interested: No worries at all. Thanks for your time, goodbye.
+  meeting_booked: You're all set. You'll get a calendar invite by email shortly. Thanks, and have a great day.
+  follow_up: Thanks so much. Nikhil will follow up with you by email. Have a great day.
+objections:
+  are_you_human: I'm an AI assistant for {{company_name}}. If it looks useful, I'll put you through to Nikhil, who's very much human.
+  who_are_you: I'm Sam, an AI assistant for {{company_name}}. We help teams run their projects and workflows better.
+  why_calling: We help teams get more out of tools like monday.com, and I wanted to see whether that's relevant for you.
+  how_got_my_info: I don't have the details of where your contact came from on this call, but Nikhil can confirm that for you.
+  hostile: I'm sorry, I've caught you at a bad time. I'll keep it very short, or I can let you go.
+  call_me_later: Of course. When would be a better time?
+  send_email: Happy to. Nikhil can send something through by email.
+  already_have_vendor: That's great to hear. Many teams we work with had a partner already and just wanted a second opinion.
+  no_budget: Understood. This is just a short conversation to see if there's a fit, with no commitment.
+  pricing: It depends on what you need, so I can't quote on this call, but Nikhil can walk you through it.
+  not_interested: Totally fair. Could I ask one quick question before I let you go?
+lead_sources:
+  existing_customer: You're already working with {{company_name}}, so we're reaching out as an existing customer.
+  referral: You were referred to us by one of your contacts.
+  event: We met at a recent event, and you shared your details with us.
+  website_enquiry: You enquired on the {{company_name}} website.
+  monday_partner: You were referred to us through our monday.com partnership.

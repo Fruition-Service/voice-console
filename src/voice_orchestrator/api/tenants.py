@@ -11,6 +11,7 @@ from voice_orchestrator.api.deps import (
     require_tenant_access,
     require_user,
 )
+from voice_orchestrator.markets import MarketNotFoundError, load_market
 from voice_orchestrator.settings import Settings
 from voice_orchestrator.tenants import (
     PackNotFoundError,
@@ -38,7 +39,14 @@ async def list_tenants(
         if not user.can_access(tid):
             continue
         cfg = load_tenant(tenants_dir, tid)
-        out.append({"tenant_id": tid, "display_name": cfg.display_name, "packs": cfg.packs})
+        out.append(
+            {
+                "tenant_id": tid,
+                "display_name": cfg.display_name,
+                "lifecycle": cfg.lifecycle,
+                "packs": cfg.packs,
+            }
+        )
     return out
 
 
@@ -53,6 +61,26 @@ async def get_tenant(
     except TenantNotFoundError as exc:
         raise HTTPException(404, "unknown tenant") from exc
     return cfg.model_dump(mode="json")
+
+
+@router.get("/tenants/{tenant_id}/markets")
+async def get_markets(
+    tenant_id: str,
+    _: Annotated[Principal, Depends(require_tenant_access)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> list[dict[str, Any]]:
+    """The market compliance profiles this tenant may call into (ADR-026)."""
+    try:
+        cfg = load_tenant(Path(settings.tenants_dir), tenant_id)
+    except TenantNotFoundError as exc:
+        raise HTTPException(404, "unknown tenant") from exc
+    out: list[dict[str, Any]] = []
+    for code in cfg.markets:
+        try:
+            out.append(load_market(Path(settings.markets_dir), code).model_dump(mode="json"))
+        except MarketNotFoundError:
+            out.append({"code": code, "status": "missing"})
+    return out
 
 
 @router.get("/tenants/{tenant_id}/packs/{pack_id}")

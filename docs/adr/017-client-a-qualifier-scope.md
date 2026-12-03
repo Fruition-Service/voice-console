@@ -1,6 +1,6 @@
 # ADR-017: Client A (True Voice Hub): AI replaces the stage-1 qualifier only
 
-- Status: Accepted
+- Status: Superseded by ADR-023 (client lost 2026-12-01; client-a is now the demo tenant)
 - Date: 2026-11-24
 - Source: Decision with the user; client materials in `docs/truevoicehub/`
 

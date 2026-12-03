@@ -93,6 +93,7 @@ async def import_rows(
             default_country=tenant.default_country,
             dnc_phones=dnc,
             existing_phone_owner=existing,
+            lead_policy=tenant.lead_policy,
         )
         report = _report(import_id, tenant_id, source, screened)
         await conn.execute(

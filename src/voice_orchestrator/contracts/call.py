@@ -10,6 +10,8 @@ from voice_orchestrator.contracts._base import SlotValue, Strict
 
 class Outcome(StrEnum):
     TRANSFERRED = "transferred"
+    MEETING_BOOKED = "meeting_booked"
+    FOLLOW_UP = "follow_up"  # qualified, no live transfer or booking; the CRM item drives it
     NOT_QUALIFIED = "not_qualified"
     CALLBACK = "callback"
     DNC = "dnc"
@@ -33,6 +35,8 @@ class CallState(Strict):
     educate_attempts: dict[str, int] = Field(default_factory=dict)
     qualified: bool | None = None
     disqualify_reason: str | None = None
+    handoff_path: str | None = None  # current entry of pack.on_qualified once qualified
+    lead_source: str | None = None  # from the lead record; picks lines.lead_sources
     outcome: Outcome | None = None
     started_at: datetime
     updated_at: datetime
