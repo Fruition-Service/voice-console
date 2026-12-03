@@ -1,6 +1,6 @@
 # Spec: Contracts v1 (plan for approval)
 
-- Status: Approved for testing 2026-11-25 (with lead screening, ADR-021, and knowledge, ADR-022).
+- Status: Approved for testing 2026-11-25. **Superseded in part by contracts 2.0.0** (docs/specs/tenancy-v2.md, 2026-12-02): knowledge and booking are frozen at 2.0.0.
   **Not frozen**: under team review, expect iteration.
 - Requirement IDs: FR-1.1, FR-1.2, FR-4, FR-5, FR-9, FR-12
 - Decisions used: ADR-002/004/005 (decision tool), ADR-017 (Client A), ADR-018 (connectors),

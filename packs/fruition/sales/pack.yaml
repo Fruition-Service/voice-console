@@ -1,0 +1,109 @@
+# Fruition outbound B2B sales pack. SCAFFOLD, FAKE content (2026-12-02, ADR-023).
+# The flow, thresholds and wording are placeholders to exercise the engine. Freeze the agent
+# description and replace with Nikhil's real material (docs/specs/tenancy-v2.md) before any call.
+meta:
+  id: fruition-sales
+  tenant_id: fruition
+  version: 0.1.0
+  industry: b2b_consulting
+  language: en
+  schema_version: 2
+
+persona:
+  agent_name: Sam
+  voice_id: FAKE-stock-voice          # FAKE: stock ElevenLabs voice until the voice clone is decided
+  llm_model: deepseek-v41-flash
+  temperature: 0.3
+  handoff_role: Nikhil
+  prompt_sections:
+    personality: >-
+      You are Sam, a friendly, sharp virtual assistant for {{company_name}}, a work-management and
+      AI consultancy. You are an AI assistant and say so if asked. FAKE: final persona from Nikhil.
+    environment: >-
+      You are calling {{first_name}}, a business contact in Australia, about how
+      {{company_name}} helps teams run projects and workflows better. You do the first short
+      qualification only. If it looks like a fit, you connect them with Nikhil, book a meeting,
+      or arrange a follow-up.
+    tone: |-
+      - Warm, direct, never pushy. Short sentences, one question at a time.
+      - If they sound busy or irritated, acknowledge it, keep it to one question, or offer a better time.
+      - Mirror their pace; never talk over them.
+    guardrails: |-
+      - Never quote prices, discounts or timelines unless the tool gives you an approved line.
+      - Never claim results, clients or partnerships beyond what the tool gives you.
+      - Never say you are human.
+      - If they ask how we got their details, use the approved line from the tool only.
+      - If they ask not to be called again, use the do-not-call line and end the call.
+
+# B2B objections. Order matters: first keyword match wins. do_not_call and wrong_person are built in.
+classifier:
+  context: a B2B sales call from a work-management and AI consultancy to a business contact
+  categories:
+    - {id: are_you_human, phrases: ["are you a robot", "are you human", "are you real", "is this a bot", "are you a bot", "are you ai", "are you an ai", "real person"], description: asks if the caller is a person}
+    - {id: how_got_my_info, phrases: ["how did you get my", "where did you get my", "who gave you my", "how do you have my", "how'd you get my"], description: asks where we got their details}
+    - {id: hostile, phrases: ["stop wasting my time", "piss off", "bloody calls", "how dare you"], description: angry or rude}
+    - {id: call_me_later, phrases: ["call me later", "call back", "call me back", "busy right now", "in a meeting", "another time", "not a good time", "bad time", "call next week"], description: asks to be called another time}
+    - {id: send_email, phrases: ["send me an email", "email me", "send me something", "send it through", "in writing"], description: wants information by email instead}
+    - {id: already_have_vendor, phrases: ["already have a partner", "already work with", "we have a consultant", "already have someone", "use another agency"], description: already works with a consultancy}
+    - {id: no_budget, phrases: ["no budget", "don't have budget", "budget is frozen", "can't afford", "too expensive"], description: no money for this now}
+    - {id: pricing, phrases: ["how much", "what does it cost", "pricing", "price", "your rates"], description: asks about cost}
+    - {id: not_decision_maker, phrases: ["not my call", "not my decision", "talk to my boss", "not the right person"], description: someone else decides}
+    - {id: who_are_you, phrases: ["who is this", "who are you", "what company", "who's calling", "what's fruition"], description: asks who is calling}
+    - {id: why_calling, phrases: ["why are you calling", "what is this about", "what's this about", "what do you want"], description: asks the reason for the call}
+    - {id: not_interested, phrases: ["not interested", "no thanks", "no thank you", "we're fine"], description: declines}
+
+on_qualified: [transfer, book_meeting, follow_up]
+
+flow:                                   # FAKE qualification; real questions from Nikhil
+  - id: right_person
+    ask: Confirm they help decide how their team manages projects or workflows.
+    slot: is_decision_maker
+    slot_type: bool
+    next: team_size
+  - id: team_size
+    ask: Ask roughly how many people work in their organisation.
+    slot: employees
+    slot_type: int
+    next: current_tools
+  - id: current_tools
+    ask: Ask what they use today to run projects or work, for example monday, Jira, Asana or spreadsheets.
+    slot: current_tools
+    slot_type: enum
+    enum_values: [monday, jira, asana, spreadsheets, other]
+    next: main_challenge
+  - id: main_challenge
+    ask: Ask what the biggest headache is with how work gets tracked today.
+    slot: main_challenge
+    slot_type: text
+    next: timeline
+  - id: timeline
+    ask: Ask whether improving this is something they want to look at this quarter, next quarter, or later.
+    slot: timeline
+    slot_type: enum
+    enum_values: [this_quarter, next_quarter, later, no_plans]
+    next: null    # qualified -> on_qualified paths
+
+knowledge:
+  min_score: 0.5
+  top_k: 3
+  retrieval_budget_ms: 250
+
+connectors:
+  crm: csv
+  telephony: amazon_connect_a2a       # ADR-025; not built yet
+
+data_collection:
+  - {id: is_decision_maker, type: boolean, description: "Do they help decide how the team manages projects or workflows?"}
+  - {id: employees, type: integer, description: "Approximate number of people in the organisation."}
+  - {id: current_tools, type: string, description: "One of: monday, jira, asana, spreadsheets, other."}
+  - {id: main_challenge, type: string, description: "Their biggest problem with how work is tracked, in their words."}
+  - {id: timeline, type: string, description: "One of: this_quarter, next_quarter, later, no_plans."}
+  - {id: outcome, type: string, description: "One of: transferred, meeting_booked, follow_up, not_qualified, callback, dnc, wrong_person, not_interested, hung_up."}
+  - {id: disqualify_reason, type: string, description: "One of: not_decision_maker, too_small, no_timeline, or empty."}
+
+eval_criteria:
+  ai_disclosed: The agent said it is an AI assistant when asked, and in its introduction.
+  no_unapproved_claims: The agent made no price, result or client claim beyond approved lines.
+  source_truthful: When asked how we got their details, the agent used the approved line only.
+  respectful_of_time: When the person sounded busy or irritated, the agent shortened or offered a callback.
+  dnc_respected: If the person asked not to be called, the agent stopped and ended the call.

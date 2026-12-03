@@ -6,6 +6,16 @@ import { Badge, Card, ErrorNote, Eyebrow, PageHeader } from "@/components/ui";
 import { api, type PackView, type Rule } from "@/lib/api";
 import { reasonLabel, slotLabel } from "@/lib/labels";
 
+const PATH_LABEL: Record<string, string> = {
+  transfer: "live transfer",
+  book_meeting: "book a meeting",
+  follow_up: "follow-up",
+};
+
+function pathLabel(p: string): string {
+  return PATH_LABEL[p] ?? p;
+}
+
 function ruleText(r: Rule): string {
   const v = r.value;
   switch (r.op) {
@@ -62,28 +72,58 @@ export default function PackPage() {
               </div>
               <p className="mt-2 text-sm text-muted">{s.ask}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {s.slot && <Badge>{debug ? s.slot : (s.slot_type ?? "")}</Badge>}
+                {s.slot && (
+                  <Badge>{debug ? s.slot : (s.slot_type ?? "")}</Badge>
+                )}
                 {rule && (
                   <Badge tone="external">
                     {ruleText(rule)}
-                    {rule.educate_attempts > 0 && ` · explain ${rule.educate_attempts}×`}
+                    {rule.educate_attempts > 0 &&
+                      ` · explain ${rule.educate_attempts}×`}
                   </Badge>
                 )}
-                {rule && <Badge tone="danger">else {reasonLabel(rule.reason_code, debug)}</Badge>}
-                {s.next === null && <Badge tone="delivery">then transfer</Badge>}
+                {rule && (
+                  <Badge tone="danger">
+                    else {reasonLabel(rule.reason_code, debug)}
+                  </Badge>
+                )}
+                {s.next === null && (
+                  <Badge tone="delivery">
+                    then {pack.on_qualified.map(pathLabel).join(" → ")}
+                  </Badge>
+                )}
               </div>
             </Card>
           );
         })}
       </div>
 
+      <Card className="mt-3">
+        <Eyebrow>When someone qualifies</Eyebrow>
+        <ol className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          {pack.on_qualified.map((p, i) => (
+            <li key={p} className="flex items-center gap-2">
+              {i > 0 && <span className="text-faint">if not →</span>}
+              <Badge tone="delivery">
+                {i + 1}. {pathLabel(p)}
+              </Badge>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-2 text-xs text-muted">
+          Hand-over goes to {pack.persona.handoff_role}. A CRM record is written
+          for every call, whatever the outcome.
+        </p>
+      </Card>
+
       {rules.computed.length > 0 && (
         <Card className="mt-3">
           <Eyebrow>Computed</Eyebrow>
           {rules.computed.map((c) => (
             <p key={c.id} className="mt-2 text-sm">
-              <span className="font-semibold">{slotLabel(c.id)}</span> = {c.percent}% of{" "}
-              {slotLabel(c.of_slot).toLowerCase()}, minimum ${c.floor.toLocaleString("en-AU")}
+              <span className="font-semibold">{slotLabel(c.id)}</span> ={" "}
+              {c.percent}% of {slotLabel(c.of_slot).toLowerCase()}, minimum $
+              {c.floor.toLocaleString("en-AU")}
             </p>
           ))}
         </Card>
@@ -94,8 +134,8 @@ export default function PackPage() {
           <Eyebrow>Checked at import</Eyebrow>
           {rules.lead_rules.map((r) => (
             <p key={r.id} className="mt-2 text-sm">
-              <span className="font-semibold">{slotLabel(r.slot)}</span> {ruleText(r)} · else{" "}
-              {reasonLabel(r.reason_code, debug)}
+              <span className="font-semibold">{slotLabel(r.slot)}</span>{" "}
+              {ruleText(r)} · else {reasonLabel(r.reason_code, debug)}
             </p>
           ))}
         </Card>
@@ -109,11 +149,20 @@ export default function PackPage() {
           [
             ["Opening", pack.lines.first_message],
             ["Transfer", pack.lines.transfer],
+            ...(pack.lines.book_meeting
+              ? [
+                  ["Offer a meeting", pack.lines.book_meeting] as [
+                    string,
+                    string,
+                  ],
+                ]
+              : []),
             ["Do not call", pack.lines.dnc],
             ["Wrong person", pack.lines.wrong_person],
             ["Fallback", pack.lines.fallback],
             ...Object.entries(pack.lines.close).map(
-              ([k, v]) => [`Close · ${reasonLabel(k, debug)}`, v] as [string, string],
+              ([k, v]) =>
+                [`Close · ${reasonLabel(k, debug)}`, v] as [string, string],
             ),
           ] as [string, string][]
         ).map(([label, text]) => (
@@ -129,12 +178,68 @@ export default function PackPage() {
       </div>
       <div className="mt-3 overflow-hidden rounded-xl bg-surface">
         {Object.entries(pack.lines.objections).map(([cat, text]) => (
-          <div key={cat} className="grid grid-cols-[200px_1fr] gap-4 px-5 py-3 odd:bg-surface-2">
-            <span className="text-sm font-semibold">{debug ? cat : slotLabel(cat)}</span>
+          <div
+            key={cat}
+            className="grid grid-cols-[200px_1fr] gap-4 px-5 py-3 odd:bg-surface-2"
+          >
+            <span className="text-sm font-semibold">
+              {debug ? cat : slotLabel(cat)}
+            </span>
             <span className="text-sm text-muted">“{text}”</span>
           </div>
         ))}
       </div>
+
+      {Object.keys(pack.lines.lead_sources).length > 0 && (
+        <>
+          <div className="mt-10">
+            <Eyebrow>
+              “How did you get my number?” · answered by lead source
+            </Eyebrow>
+          </div>
+          <div className="mt-3 overflow-hidden rounded-xl bg-surface">
+            {Object.entries(pack.lines.lead_sources).map(([src, text]) => (
+              <div
+                key={src}
+                className="grid grid-cols-[200px_1fr] gap-4 px-5 py-3 odd:bg-surface-2"
+              >
+                <span className="font-mono text-xs">{src}</span>
+                <span className="text-sm text-muted">“{text}”</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="mt-10">
+        <Eyebrow>Objection categories · {pack.classifier.context}</Eyebrow>
+      </div>
+      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {pack.classifier.categories.map((c) => (
+          <Card key={c.id}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold">
+                {debug ? c.id : slotLabel(c.id)}
+              </span>
+              {pack.lines.objections[c.id] ? (
+                <Badge tone="delivery">approved answer</Badge>
+              ) : (
+                <Badge>no answer</Badge>
+              )}
+            </div>
+            {c.description && (
+              <p className="mt-1 text-xs text-muted">{c.description}</p>
+            )}
+            <p className="mt-2 text-xs text-faint">
+              {c.phrases.slice(0, 4).join(" · ")}
+            </p>
+          </Card>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        “Stop calling” and “wrong person” are built in for every client and
+        always checked first.
+      </p>
 
       <div className="mt-10 grid gap-3 md:grid-cols-2">
         <Card>
@@ -142,7 +247,9 @@ export default function PackPage() {
           <ul className="mt-3 space-y-1.5 text-sm">
             {pack.data_collection.map((d) => (
               <li key={d.id}>
-                <span className="font-semibold">{debug ? d.id : slotLabel(d.id)}</span>{" "}
+                <span className="font-semibold">
+                  {debug ? d.id : slotLabel(d.id)}
+                </span>{" "}
                 <span className="text-faint">· {d.type}</span>
               </li>
             ))}
@@ -165,8 +272,8 @@ export default function PackPage() {
         <Card className="mt-3">
           <Eyebrow>Persona (debug)</Eyebrow>
           <p className="mt-2 font-mono text-xs text-muted">
-            voice {pack.persona.voice_id} · llm {pack.persona.llm_model} · temperature{" "}
-            {pack.persona.temperature}
+            voice {pack.persona.voice_id} · llm {pack.persona.llm_model} ·
+            temperature {pack.persona.temperature}
           </p>
         </Card>
       )}

@@ -566,7 +566,7 @@ async def _run_action(
         state = await store.get(tenant_id, conv_id)
         if state is None:
             state = new_call_state(pack, req, now)
-        category = keyword_category(req.caller_utterance)
+        category = keyword_category(req.caller_utterance, pack.classifier)
         decision = decide(
             pack,
             rules,

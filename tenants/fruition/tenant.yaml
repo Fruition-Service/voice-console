@@ -1,0 +1,58 @@
+# Fruition's own outbound B2B sales (ADR-023). SCAFFOLD with FAKE data (2026-12-02).
+# Every value marked FAKE must be replaced from Nikhil's material before any real call.
+# Secrets are referenced by env var name, never stored here.
+tenant_id: fruition
+display_name: Fruition
+lifecycle: active
+default_country: AU
+markets: [AU, NZ]          # both still draft: nothing can be dialled until a profile is approved
+packs:
+  - fruition-sales
+dynamic_variables:
+  company_name: Fruition
+  company_description: a work-management and AI consultancy that helps teams run projects and workflows on tools like monday.com   # FAKE wording until Nikhil approves
+  region: Australia
+  call_reason: to see whether how your team runs projects and workflows is something we could help with   # FAKE wording until Nikhil approves
+agents: {}                 # set the ElevenLabs agent id here (or ELEVENLABS_AGENT_ID) to test
+
+salespeople:
+  - id: nikhil
+    name: Nikhil Tiwari
+    timezone: Australia/Sydney
+    transfer:                          # Amazon Connect A2A: the flow's Escalate branch -> queue
+      type: connect_queue
+      queue: FAKE-FruitionSales        # FAKE: real queue name/ARN once the Connect instance exists
+    booking:
+      provider: calcom
+      event_type: FAKE-discovery-30min # FAKE: Cal.com event type id/slug
+      secret_env: CALCOM_API_KEY
+
+lead_policy:
+  require_source: true
+  sources:                             # FAKE set; the real list and wording come from Nikhil
+    existing_customer: {label: Existing Fruition customer, basis: existing_relationship}
+    referral: {label: Referral from a contact, basis: referral}
+    event: {label: Met at an event or webinar, basis: event}
+    website_enquiry: {label: Enquired on fruition website, basis: inbound_enquiry}
+    monday_partner: {label: monday.com partner referral, basis: referral}
+
+connectors:
+  crm:
+    type: csv                          # one-time monday import comes later (ADR-018 connector)
+    mapping:
+      external_id: Lead ID
+      phone_e164: Phone
+      first_name: First Name
+      last_name: Last Name
+      timezone: Timezone
+      consent: Consent
+      source: Source
+      attributes:
+        company: Company
+        role: Role
+        employees: Employees
+        current_tools: Current Tools
+    outcome_columns:
+      outcome: Call Result
+      disqualify_reason: Reason
+      closer_summary: Notes

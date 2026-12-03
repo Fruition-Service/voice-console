@@ -18,7 +18,10 @@ class Settings(BaseSettings):
 
     elevenlabs_api_key: SecretStr | None = None
     groq_api_key: SecretStr | None = None
-    embedding_api_key: SecretStr | None = None
+    embedding_api_key: SecretStr | None = None  # OpenAI key for embeddings (ADR-024)
+    embedding_model: str = "text-embedding-3-small"
+    embedding_dimensions: int = 1536
+    embedding_api_base: str = "https://api.openai.com/v1"
 
     # Outside production, calls may only go to these E.164 numbers (PRD FR-7.5, NFR-9).
     allowed_test_numbers: list[str] = Field(default_factory=list)
@@ -45,6 +48,7 @@ class Settings(BaseSettings):
 
     tenants_dir: str = "tenants"
     packs_dir: str = "packs"
+    markets_dir: str = "markets"
     use_worker: bool = True
 
 

@@ -1,0 +1,24 @@
+# Australia. DRAFT until a compliance review; draft profiles cannot be dialled.
+# Built from public ACMA guidance (2026-12-01 research); verify before approving.
+code: AU
+name: Australia
+region: apac
+status: draft
+timezones: [Australia/Sydney, Australia/Melbourne, Australia/Brisbane, Australia/Adelaide, Australia/Darwin, Australia/Perth, Australia/Hobart]
+calling_hours:            # Telemarketing and Research Industry Standard 2017, prospect's local time
+  weekdays: {start: 9, end: 20}
+  saturday: {start: 9, end: 17}
+  sunday: null
+  public_holidays_allowed: false   # national public holidays
+dnc_registers: [AU_DNCR]
+consent_required_for_ai_calls: false
+b2b_dnc_exempt: true      # business numbers cannot be registered; mobiles can, so still wash every list
+ai_disclosure: I'm an AI assistant calling on behalf of {{company_name}}.
+recording_announcement_required: true
+sources:
+  - https://www.donotcall.gov.au/industry/industry-overview/industry-standards
+  - https://www.donotcall.gov.au/industry/industry-overview/using-the-register
+notes: >-
+  The standard applies to all telemarketing calls, B2B included: say who you work for, the
+  purpose and who caused the call; end on request; calling line ID on; the number must accept
+  return calls for 30 days. ACMA treats AI/pre-recorded voice calls as telemarketing calls.

@@ -18,6 +18,11 @@ class DecisionEvent(StrEnum):
     WRONG_PERSON = "wrong_person"
     CALLBACK_REQUEST = "callback_request"
     READY_TO_END = "ready_to_end"
+    HANDOFF = "handoff"  # value: transferred | meeting_booked | failed | declined
+
+
+HANDOFF_RESULTS = ("transferred", "meeting_booked", "failed", "declined")
+MAX_CONTEXT_CHARS = 600
 
 
 class DecisionRequest(Lenient):
@@ -50,6 +55,8 @@ class NextAction(StrEnum):
     ASK = "ask"
     ANSWER = "answer"
     TRANSFER = "transfer"
+    BOOK_MEETING = "book_meeting"
+    CREATE_FOLLOWUP = "create_followup"
     BOOK_CALLBACK = "book_callback"
     END_CALL = "end_call"
 
@@ -60,5 +67,7 @@ class DecisionResponse(Strict):
     intent: str
     instructions: str = Field(max_length=MAX_INSTRUCTIONS_CHARS)
     approved_line: str | None = None
+    # Retrieved reference passage (ADR-022): background for the agent, never read out verbatim.
+    context: str | None = Field(default=None, max_length=MAX_CONTEXT_CHARS)
     allowed_next_actions: list[NextAction] = Field(min_length=1)
     is_fallback: bool = False

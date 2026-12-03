@@ -1,0 +1,18 @@
+# Singapore. BLOCKED: not researched. Cannot be dialled until a compliance review sets it to approved.
+code: SG
+name: Singapore
+region: apac
+status: blocked
+timezones: [Asia/Singapore]
+calling_hours:
+  weekdays: {start: 9, end: 17}
+  saturday: null
+  sunday: null
+  public_holidays_allowed: false
+dnc_registers: [SG_DNC]
+consent_required_for_ai_calls: true    # assume yes until reviewed
+b2b_dnc_exempt: false
+ai_disclosure: I'm an AI assistant calling on behalf of {{company_name}}.
+recording_announcement_required: true
+sources: []
+notes: Placeholder. Research the national DNC/consent rules and AI-call rules before use.

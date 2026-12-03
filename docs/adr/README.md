@@ -20,11 +20,15 @@ Settled decisions. Agents read these for the *why*. Add a new ADR rather than ed
 | [014](014-latency-target.md) | Turn latency target: p50 <= 1.2 s, p95 <= 2.0 s | Accepted |
 | [015](015-claude-code-factory.md) | Claude Code is the factory, not the runtime | Accepted |
 | [016](016-arq-workers.md) | arq for background workers | Accepted |
-| [017](017-client-a-qualifier-scope.md) | Client A: AI replaces the stage-1 qualifier only | Accepted |
+| [017](017-client-a-qualifier-scope.md) | Client A: AI replaces the stage-1 qualifier only | Superseded by 023 |
 | [018](018-lead-crm-connectors.md) | Leads in and outcomes out through pluggable lead/CRM connectors | Accepted |
-| [019](019-voyage-embeddings.md) | Voyage AI embeddings: voyage-4-lite, 1024 dimensions | Accepted |
+| [019](019-voyage-embeddings.md) | Voyage AI embeddings: voyage-4-lite, 1024 dimensions | Superseded by 024 |
 | [020](020-browser-first-no-telephony.md) | Build and test without telephony first | Accepted |
 | [021](021-lead-prequalification.md) | Lead pre-qualification on every import and sync | Accepted |
 | [022](022-knowledge-via-webhook.md) | Knowledge served by our webhook, not the ElevenLabs KB | Accepted |
+| [023](023-fruition-sales-first-tvh-demo.md) | Fruition's own B2B sales first; True Voice Hub is the demo tenant | Accepted |
+| [024](024-openai-embeddings.md) | OpenAI text-embedding-3-small; retrieval inside decide_next_step | Accepted |
+| [025](025-connect-a2a-calcom-booking.md) | Amazon Connect (A2A) telephony; Cal.com booking through our tools | Accepted |
+| [026](026-market-profiles-as-data.md) | Market compliance profiles as data | Accepted |
 
 Template: copy any ADR, bump the number, keep Context / Decision / Consequences.

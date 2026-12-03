@@ -1,0 +1,28 @@
+# Human-owned. FAKE thresholds for the Fruition sales scaffold (2026-12-02); replace with
+# Nikhil's real qualification rules. Judged in code, never by an LLM.
+rules:
+  - id: decision_maker
+    slot: is_decision_maker
+    op: is_true
+    reason_code: not_decision_maker
+  - id: min_size
+    slot: employees
+    op: gte
+    value: 20
+    reason_code: too_small
+  - id: has_timeline
+    slot: timeline
+    op: in
+    value: [this_quarter, next_quarter]
+    reason_code: no_timeline
+    educate_attempts: 1          # one gentle "even a quick look could help" before closing
+
+# Checked at import (ADR-021). A field missing from the source passes; the call asks instead.
+lead_rules:
+  - id: listed_size
+    slot: employees
+    op: gte
+    value: 20
+    reason_code: listed_too_small
+
+computed: []

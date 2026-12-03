@@ -20,6 +20,7 @@ close:
   refused_card_closure: Understood, the program does need the cards closed, so it may not be the right fit. Thanks for your time.
   refused_affordability: Understood, thanks for your time. Have a good day.
   callback: Thanks, we'll call back then. Have a good day.
+  follow_up: Thanks for your time. A debt specialist will call you back shortly. Have a good day.
   not_interested: No problem at all. Thanks for your time, goodbye.
 objections:
   who_are_you: I'm a virtual assistant for {{company_name}}, calling about options for paying down credit card debt.

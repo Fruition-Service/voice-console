@@ -70,5 +70,8 @@ say so and let the human make or approve it.
 
 ## Status
 
-Scaffold only (2026-11-24). Contracts are **not frozen**; do not build features on guessed
-contracts. Next milestone: M0 (latency spike on a real call, contracts frozen). See PRD §12.
+Contracts **2.0.0** (2026-12-02, `docs/specs/tenancy-v2.md`): `knowledge` and `booking` are
+**frozen**; everything else is still under review, so do not build features on guessed contracts.
+Tenants: `fruition` (active, Fruition's own B2B sales, FAKE content until Nikhil's material
+arrives, ADR-023) and `client-a` (True Voice Hub, **demo only**, never dialled). Next: knowledge
+ingest/search, CRM v1 + post-call ledger, Cal.com tools, Connect A2A telephony.

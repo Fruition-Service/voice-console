@@ -13,7 +13,7 @@ from phonenumbers import timezone as pn_timezone
 
 from voice_orchestrator.contracts import LeadCheck, LeadRecord, LeadStatus, Rule
 from voice_orchestrator.gate.rules import evaluate, parse_bool
-from voice_orchestrator.tenants import CrmMapping
+from voice_orchestrator.tenants import CrmMapping, LeadPolicy
 
 US_STATE_TZ = {
     "AL": "America/Chicago", "AK": "America/Anchorage", "AZ": "America/Phoenix",
@@ -98,8 +98,14 @@ def screen_rows(
     default_country: str,
     dnc_phones: set[str],
     existing_phone_owner: Mapping[str, str],
+    lead_policy: LeadPolicy | None = None,
 ) -> list[ScreenedRow]:
-    """`existing_phone_owner` maps phone -> external_id of leads already stored for the tenant."""
+    """`existing_phone_owner` maps phone -> external_id of leads already stored for the tenant.
+
+    With `lead_policy.require_source`, a row needs a source the tenant declares, so the agent can
+    always answer "how did you get my number" truthfully (tenancy v2).
+    """
+    policy = lead_policy or LeadPolicy()
     out: list[ScreenedRow] = []
     seen_ids: set[str] = set()
     seen_phones: dict[str, str] = {}
@@ -113,9 +119,18 @@ def screen_rows(
             "state": _get(row, mapping.state).upper(),
             "timezone": _get(row, mapping.timezone),
             "consent": _get(row, mapping.consent),
+            "source": _get(row, mapping.source).lower(),
         }
         attributes = {name: _get(row, col) for name, col in mapping.attributes.items()}
         reasons: list[str] = []
+
+        source = f["source"] or None
+        if source is not None and policy.sources and source not in policy.sources:
+            reasons.append("unknown_source")
+        elif source is None and policy.require_source:
+            reasons.append("missing_field:source")
+        if source is not None:
+            attributes["source"] = source  # persisted with the lead's attributes
 
         ext = f["external_id"]
         if not ext:
@@ -168,6 +183,7 @@ def screen_rows(
                 state=f["state"] or None,
                 timezone=tz,
                 consent=consent is True,
+                source=source,
                 attributes={k: v for k, v in attributes.items() if v},
             )
         status = LeadStatus.REJECTED if reasons else LeadStatus.READY

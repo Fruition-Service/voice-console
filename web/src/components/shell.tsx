@@ -14,6 +14,7 @@ const NAV = [
   { href: "test-call", label: "Test call", icon: "☎" },
   { href: "calls", label: "Calls", icon: "≡" },
   { href: "pack", label: "Pack", icon: "◇" },
+  { href: "knowledge", label: "Knowledge", icon: "✦" },
   { href: "settings", label: "Settings", icon: "⚙" },
 ];
 
@@ -34,7 +35,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [tenants, setTenants] = useState<Tenant[] | null>(null);
   // Initial render is "Loading…" on server and client alike, so reading storage here is safe.
-  const [debug, setDebug] = useState(() => typeof window !== "undefined" && readDebug());
+  const [debug, setDebug] = useState(
+    () => typeof window !== "undefined" && readDebug(),
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,7 +54,9 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const tenant = tenants.find((t) => t.tenant_id === tenantId);
   if (!tenant) {
-    return <div className="p-10 text-danger">No access to tenant “{tenantId}”.</div>;
+    return (
+      <div className="p-10 text-danger">No access to tenant “{tenantId}”.</div>
+    );
   }
   const isAdmin = me.role === "admin";
   const debugOn = isAdmin && debug;
@@ -78,7 +83,11 @@ export function Shell({ children }: { children: ReactNode }) {
         <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-surface px-4 py-6">
           <Link href={`/t/${tenant.tenant_id}/overview`} className="px-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-fruition-white.svg" alt="Fruition" className="h-6 w-auto" />
+            <img
+              src="/logo-fruition-white.svg"
+              alt="Fruition"
+              className="h-6 w-auto"
+            />
           </Link>
           <p className="mt-2 px-2 text-[11px] uppercase tracking-[0.14em] text-faint">
             Voice console
@@ -123,7 +132,10 @@ export function Shell({ children }: { children: ReactNode }) {
               <div className="text-faint">
                 {me.email} · {me.role}
               </div>
-              <button onClick={logout} className="mt-2 text-accent-ink hover:underline">
+              <button
+                onClick={logout}
+                className="mt-2 text-accent-ink hover:underline"
+              >
                 Sign out
               </button>
             </div>
@@ -141,10 +153,20 @@ export function Shell({ children }: { children: ReactNode }) {
               {tenants.map((t) => (
                 <option key={t.tenant_id} value={t.tenant_id}>
                   {t.display_name}
+                  {t.lifecycle === "demo" ? " · demo" : ""}
                 </option>
               ))}
             </select>
-            <div className="text-xs text-muted">
+            {tenant.lifecycle === "demo" ? (
+              <span className="ml-3 rounded-md bg-external-soft px-2 py-1 text-xs text-external">
+                Demo tenant · browser test calls only, never dialled
+              </span>
+            ) : (
+              <span className="ml-3 rounded-md bg-delivery-soft px-2 py-1 text-xs text-delivery">
+                Active tenant
+              </span>
+            )}
+            <div className="ml-auto text-xs text-muted">
               pack <span className="font-mono text-ink">{tenant.packs[0]}</span>
               {debugOn && <span className="ml-3 text-external">debug on</span>}
             </div>

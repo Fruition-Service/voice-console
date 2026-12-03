@@ -1,10 +1,18 @@
-# Client A (True Voice Hub). Secrets are referenced by env var name, never stored here.
+# DEMO tenant (2026-12-02): True Voice Hub is no longer a client. Kept for demos and as the
+# engine's regression fixture. lifecycle: demo means browser test calls only, never dialled.
+# Secrets are referenced by env var name, never stored here.
 tenant_id: client-a
-display_name: True Voice Hub
+display_name: True Voice Hub (demo)
+lifecycle: demo
+default_country: US
+markets: []
 packs:
   - client-a-qualifier
 dynamic_variables:
   company_name: True Voice Hub   # chosen 2026-11-27 for testing; confirm the TSR seller identity with the client before live calls
+  company_description: a debt relief program
+  region: the United States
+  call_reason: about options for paying down credit card debt
 connectors:
   crm:
     type: csv
